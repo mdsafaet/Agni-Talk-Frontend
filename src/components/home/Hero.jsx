@@ -226,10 +226,21 @@ export default function Hero({ lang = 'en' }) {
               initial={reduced ? false : 'hidden'}
               animate="visible"
             >
-              <motion.div variants={reveal} className="agt-kicker">
-                <span className="agt-live-dot" aria-hidden="true" />
-                {bn ? 'বাংলাদেশের আইপি টেলিফোনি অ্যাপ' : 'IP TELEPHONY MADE FOR BANGLADESH'}
-              </motion.div>
+<motion.div
+  variants={reveal}
+  className="agt-kicker"
+>
+  <span className="agt-brand-mark" aria-hidden="true">
+    <span />
+    <span />
+    <span />
+    <span />
+  </span>
+
+  <span>
+       {bn ? 'বাংলাদেশের আইপি টেলিফোনি অ্যাপ' : 'IP TELEPHONY MADE FOR BANGLADESH'}
+  </span>
+</motion.div>
 
               <h1 id="hero-title">
                 {(bn ? ['এইচডি আইপি টেলিফোনি', 'ও ফ্রি মেসেজিং', 'সাশ্রয়ী কলরেটে'] : ['HD IP Telephony &', 'Free Messaging at', 'Unbeatable Rates']).map(

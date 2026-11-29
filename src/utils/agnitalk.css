@@ -1091,7 +1091,67 @@ html.lenis body {
   .agt-hero .agt-description { font-size: 14px; line-height: 1.65; }
 }
 
+.agt-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  margin-bottom: 16px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  font-family: 'Questrial', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  font-synthesis: weight;
+  letter-spacing: 0.3px;
+  text-transform: none;
+  color: #006DA8;
+}
 
+.agt-brand-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.agt-brand-mark span {
+  display: block;
+  width: 8px;
+  height: 4px;
+  border-radius: 10px;
+}
+
+.agt-brand-mark span:nth-child(1) {
+  width: 22px;
+  background: #0088D0;
+}
+
+.agt-brand-mark span:nth-child(2) {
+  background: #E00010;
+}
+
+.agt-brand-mark span:nth-child(3) {
+  background: #F58220;
+}
+
+.agt-brand-mark span:nth-child(4) {
+  background: #F8E800;
+}
+
+.agt-bn .agt-kicker {
+  font-family: 'Nirmala UI', sans-serif;
+  letter-spacing: 0;
+}
+
+@media (max-width: 640px) {
+  .agt-kicker {
+    font-size: 13px;
+    gap: 8px;
+  }
+}
 
 
 
