@@ -327,8 +327,8 @@ function CampaignVisual({ lang, isBangla, reduced }) {
 
 export default function FinalCTA({
   lang = 'en',
-  appStoreUrl = '#',
-  googlePlayUrl = '#',
+  appStoreUrl = 'https://apps.apple.com/us/app/agnitalk/id1573122071',
+  googlePlayUrl = 'https://play.google.com/store/apps/details?id=com.agni.app&pcampaignid=web_share',
 }) {
   const isBangla = lang === 'bn'
   const reduced = useReducedMotion()

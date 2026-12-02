@@ -129,9 +129,15 @@ function FloatingFeature({ className, icon, title, subtitle, delay, x, y, reduce
 
 function StoreLink({ apple, bn }) {
   const Icon = apple ? FaApple : FaGooglePlay
+  const storeUrl = apple
+    ? 'https://apps.apple.com/us/app/agnitalk/id1573122071'
+    : 'https://play.google.com/store/apps/details?id=com.agni.app&pcampaignid=web_share'
+
   return (
-    <Link
-      to="/download"
+    <a
+      href={storeUrl}
+      target="_blank"
+      rel="noopener noreferrer"
       className="agt-store"
       aria-label={apple ? 'Download on the App Store' : 'Get it on Google Play'}
     >
@@ -141,7 +147,7 @@ function StoreLink({ apple, bn }) {
         <strong>{apple ? 'App Store' : 'Google Play'}</strong>
       </span>
       <FiArrowUpRight className="agt-store-arrow" aria-hidden="true" />
-    </Link>
+    </a>
   )
 }
 
