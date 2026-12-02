@@ -1,4 +1,5 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
+import api from '../../services/api'
 import {
   FiCheckCircle,
   FiMail,
@@ -89,6 +90,9 @@ export default function FAQ({ lang = 'en' }) {
     message: '',
   })
   const [submitted, setSubmitted] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
+  const inFlight = useRef(false)
 
   const nameId = useId()
   const phoneId = useId()
@@ -102,14 +106,53 @@ export default function FAQ({ lang = 'en' }) {
     const { name, value } = event.target
     setFormData((prev) => ({ ...prev, [name]: value }))
     if (submitted) setSubmitted(false)
+    if (error) setError('')
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
-    if (!formData.name.trim() || !formData.phone.trim() || !formData.message.trim()) {
+    if (inFlight.current) return
+
+    const payload = {
+      name: formData.name.trim(),
+      phone: formData.phone.trim() || null,
+      email: formData.email.trim(),
+      subject: TOPICS.find((topic) => topic.id === formData.topic)?.en || 'General Support',
+      message: formData.message.trim(),
+    }
+
+    if (!payload.name || !payload.email || !payload.message) {
+      setError(isBangla ? 'প্রয়োজনীয় তথ্য পূরণ করুন।' : 'Please fill in all required fields.')
       return
     }
-    setSubmitted(true)
+
+    inFlight.current = true
+    setSubmitting(true)
+    setError('')
+
+    try {
+      const response = await api.post('/inquiries', payload)
+      if (response.data?.status === false || response.data?.success === false) {
+        throw new Error(response.data?.message || 'Enquiry submission failed.')
+      }
+      setSubmitted(true)
+    } catch (err) {
+      const status = err.response?.status
+      const validation = err.response?.data?.errors
+      if (status === 429) {
+        setError(isBangla ? 'অনেকবার চেষ্টা করা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।' : 'Too many requests. Please try again in a minute.')
+      } else if (status === 422) {
+        const messages = validation && typeof validation === 'object'
+          ? Object.values(validation).flat().filter((value) => typeof value === 'string')
+          : []
+        setError(messages.join(' ') || (isBangla ? 'তথ্য যাচাই করে আবার চেষ্টা করুন।' : 'Please check your form details and try again.'))
+      } else {
+        setError(isBangla ? 'বার্তা পাঠানো যায়নি। আবার চেষ্টা করুন।' : 'Unable to submit your enquiry. Please try again.')
+      }
+    } finally {
+      inFlight.current = false
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -265,8 +308,8 @@ export default function FAQ({ lang = 'en' }) {
                     className={`text-[13px] sm:text-[15px] text-[#334155] leading-relaxed ${bn(lang)}`}
                   >
                     {isBangla
-                      ? `ধন্যবাদ, ${formData.name}। আমাদের সাপোর্ট টিম শীঘ্রই ${formData.phone} নম্বরে যোগাযোগ করবে।`
-                      : `Thank you, ${formData.name}. Our AgniTalk support team will reach out to ${formData.phone} soon.`}
+                      ? `ধন্যবাদ, ${formData.name}। আমাদের সাপোর্ট টিম শীঘ্রই ${formData.phone.trim() || formData.email} এর মাধ্যমে যোগাযোগ করবে।`
+                      : `Thank you, ${formData.name}. Our AgniTalk support team will reach out to ${formData.phone.trim() || formData.email} soon.`}
                   </p>
                   <button
                     type="button"
@@ -292,7 +335,8 @@ export default function FAQ({ lang = 'en' }) {
                   </button>
                 </div>
               ) : (
-                <form onSubmit={handleSubmit} className="space-y-3.5">
+                <form onSubmit={handleSubmit} className="space-y-3.5" aria-busy={submitting}>
+                  <fieldset disabled={submitting} className="min-w-0 space-y-3.5 border-0 p-0">
                   <div>
                     <label
                       htmlFor={nameId}
@@ -305,6 +349,7 @@ export default function FAQ({ lang = 'en' }) {
                       name="name"
                       type="text"
                       required
+                      maxLength={100}
                       value={formData.name}
                       onChange={handleChange}
                       placeholder={
@@ -326,13 +371,13 @@ export default function FAQ({ lang = 'en' }) {
                         htmlFor={phoneId}
                         className={`mb-1 block text-[13px] font-bold [font-synthesis:weight] text-[#003366] ${bn(lang)}`}
                       >
-                        {isBangla ? 'মোবাইল নম্বর *' : 'Phone Number *'}
+                        {isBangla ? 'মোবাইল নম্বর (ঐচ্ছিক)' : 'Phone Number (Optional)'}
                       </label>
                       <input
                         id={phoneId}
                         name="phone"
                         type="tel"
-                        required
+                        maxLength={30}
                         value={formData.phone}
                         onChange={handleChange}
                         placeholder="01XXXXXXXXX"
@@ -350,12 +395,14 @@ export default function FAQ({ lang = 'en' }) {
                         htmlFor={emailId}
                         className={`mb-1 block text-[13px] font-bold [font-synthesis:weight] text-[#003366] ${bn(lang)}`}
                       >
-                        {isBangla ? 'ইমেইল (ঐচ্ছিক)' : 'Email (Optional)'}
+                        {isBangla ? 'ইমেইল *' : 'Email *'}
                       </label>
                       <input
                         id={emailId}
                         name="email"
                         type="email"
+                        required
+                        maxLength={255}
                         value={formData.email}
                         onChange={handleChange}
                         placeholder="you@example.com"
@@ -426,8 +473,14 @@ export default function FAQ({ lang = 'en' }) {
                     />
                   </div>
 
+                  {error && (
+                    <div role="alert" className={`rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700 ${bn(lang)}`}>
+                      {error}
+                    </div>
+                  )}
                   <button
                     type="submit"
+                    disabled={submitting}
                     className={`
                       inline-flex w-full items-center justify-center gap-2
                       rounded-xl bg-[#006DA8] px-5 py-3 text-[15px]
@@ -439,15 +492,18 @@ export default function FAQ({ lang = 'en' }) {
                       focus-visible:outline-offset-2
                       focus-visible:outline-[#006DA8]
                       motion-safe:active:scale-[0.98]
-                      cursor-pointer
+                      cursor-pointer disabled:cursor-not-allowed disabled:opacity-70
                       ${bn(lang)}
                     `}
                   >
                     <FiSend aria-hidden="true" className="h-4 w-4" />
                     <span>
-                      {isBangla ? 'বার্তা পাঠান' : 'Submit Enquiry'}
+                      {submitting
+                        ? (isBangla ? 'পাঠানো হচ্ছে...' : 'Submitting...')
+                        : (isBangla ? 'বার্তা পাঠান' : 'Submit Enquiry')}
                     </span>
                   </button>
+                  </fieldset>
                 </form>
               )}
             </div>

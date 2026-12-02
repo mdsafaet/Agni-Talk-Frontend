@@ -1,8 +1,10 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FiArrowRight, FiPhoneCall, FiCalendar, FiGift } from 'react-icons/fi'
 import { bn } from '../../utils/lang'
+import api from '../../services/api'
 
-const PACKAGES = [
+const PACKAGE_TEMPLATES = [
   {
     badge: { en: 'Most Popular', bn: 'সবচেয়ে জনপ্রিয়' },
     en: {
@@ -88,10 +90,84 @@ export default function Packages({
   showReferral = true,
   className = '',
 }) {
+  const [packages, setPackages] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
+  const [retryKey, setRetryKey] = useState(0)
   const isBangla = lang === 'bn'
   const language = isBangla ? 'bn' : 'en'
   const font = isBangla ? bn(lang) : 'font-agni-body'
   const heading = isBangla ? 'ভয়েস প্যাকেজ ও অফার' : 'Voice Packages & Special Offers'
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    async function loadPackages() {
+      setLoading(true)
+      setError(false)
+
+      try {
+        const response = await api.get('/packages', {
+          signal: controller.signal,
+        })
+
+        const data = response.data?.data
+
+        if (!Array.isArray(data)) {
+          throw new Error('Invalid packages response')
+        }
+
+        if (!controller.signal.aborted) {
+          setPackages(data.map(row => {
+            if (typeof row.name !== 'string' || !row.name.trim() || ['price', 'minutes', 'validity_days'].some(key => row[key] == null || String(row[key]).trim() === '' || !Number.isFinite(Number(row[key])) || Number(row[key]) < 0)) throw new Error('Invalid package record')
+            return row
+          }))
+        }
+      } catch (err) {
+        if (!controller.signal.aborted) {
+
+              console.error('Packages API error:', err.response?.data ?? err.message)
+          setError(true)
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false)
+        }
+      }
+    }
+     
+
+    loadPackages()
+
+    return () => controller.abort()
+  }, [retryKey])
+
+  const format = value => new Intl.NumberFormat(language === 'bn' ? 'bn-BD' : 'en-US', { maximumFractionDigits: 2 }).format(Number(value))
+  const PACKAGES = packages.map(row => {
+    const template = PACKAGE_TEMPLATES.find(p => p.en.name.toLowerCase() === row.name.trim().toLowerCase() || p.bn.name === row.name.trim())
+    // The API minutes value already includes any bonus minutes.
+    const totalMinutes = Number(row.minutes)
+    const normalizedName = row.name.replace(/[০-৯]/g, digit => '০১২৩৪৫৬৭৮৯'.indexOf(digit))
+    const namedMinutes = (template?.en.name ?? normalizedName).match(/^Talk\s+(\d+)\s+Pack$/i)?.[1]
+    const baseMinutes = namedMinutes === undefined
+      ? totalMinutes
+      : Math.min(totalMinutes, Number(namedMinutes))
+    const bonus = Math.max(0, totalMinutes - baseMinutes)
+    const hasBonus = Number.isFinite(bonus) && bonus > 0
+    const mins = format(baseMinutes)
+    const days = format(row.validity_days)
+    const extra = hasBonus ? format(bonus) : ''
+    const content = isBangla ? {
+      name: row.name, price: `৳${format(row.price)}`,
+      desc: `${mins} মিনিট। ${days} দিন মেয়াদ।${hasBonus ? ` অতিরিক্ত ${extra} মিনিট বোনাস!` : ''}`,
+      minutes: `${mins}${hasBonus ? '+' + extra : ''} মিনিট`, validity: `${days} দিন`, bonus: hasBonus ? `+${extra} মিনিট বোনাস` : '',
+    } : {
+      name: row.name, price: `৳${format(row.price)}`,
+      desc: `${mins} minutes${template?.en.name === 'Talk 100 Pack' ? ' to any Bangladesh mobile/landline' : template?.en.name === 'Talk 30 Pack' ? ' to any Bangladesh number' : template?.en.name === 'Talk 500 Pack' ? ' to any number' : ''}. Valid ${days} days.${hasBonus ? ` Extra ${extra} min bonus!` : ''}`,
+      minutes: `${mins}${hasBonus ? '+' + extra : ''} min`, validity: `${days} days`, bonus: hasBonus ? `+${extra} min Bonus` : '',
+    }
+    return { id: row.id ?? row.name, badge: template?.badge ?? { en: 'Voice Pack', bn: 'ভয়েস প্যাক' }, highlight: template?.highlight ?? false, [language]: content }
+  })
 
   return (
     <section id="packages" lang={language} aria-label={heading}
@@ -112,12 +188,15 @@ export default function Packages({
             </p>
           </header>
         )}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3 lg:gap-5">
+        {loading && <div role="status" className="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center text-slate-600">{isBangla ? 'প্যাকেজ লোড হচ্ছে…' : 'Loading packages…'}</div>}
+        {!loading && error && <div role="alert" className="rounded-2xl border border-orange-200 bg-orange-50 px-6 py-8 text-center"><p>{isBangla ? 'প্যাকেজ লোড করা যায়নি। আবার চেষ্টা করুন।' : 'Packages could not be loaded. Please try again.'}</p><button type="button" onClick={() => setRetryKey(v => v + 1)} className="mt-4 rounded-lg bg-[#006DA8] px-5 py-2.5 text-white">{isBangla ? 'আবার চেষ্টা করুন' : 'Try again'}</button></div>}
+        {!loading && !error && PACKAGES.length === 0 && <p role="status" className="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center text-slate-600">{isBangla ? 'এই মুহূর্তে কোনো প্যাকেজ পাওয়া যাচ্ছে না।' : 'No packages are available at the moment.'}</p>}
+        {!loading && !error && <div className="grid grid-cols-1 gap-4 md:grid-cols-3 lg:gap-5">
           {PACKAGES.map((pack, index) => {
             const content = pack[language]
-            const theme = THEMES[index]
+            const theme = THEMES[index % THEMES.length]
             return (
-              <article key={pack.en.name}
+              <article key={pack.id}
                 style={{ '--pack-accent': theme.accent, '--pack-ink': theme.ink, '--pack-soft': theme.soft }}
                 className={`group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border bg-white shadow-sm transition-[transform,box-shadow,border-color] duration-200 motion-safe:hover:-translate-y-1 hover:border-[var(--pack-accent)] hover:shadow-md motion-reduce:transition-none ${pack.highlight ? 'border-[#0088D0]/45' : 'border-[#DFE6ED]'}`}>
                 <div className="border-t-[3px] border-t-[var(--pack-accent)] bg-[var(--pack-soft)] px-5 py-4">
@@ -156,7 +235,7 @@ export default function Packages({
               </article>
             )
           })}
-        </div>
+        </div>}
         {showReferral && (
           <aside className="mt-5 flex flex-col items-center gap-4 rounded-2xl border border-[#D7E7F1] bg-[#EDF6FC] p-4 sm:p-5 md:flex-row md:gap-6">
             <div className="flex h-24 w-28 shrink-0 items-center justify-center rounded-xl bg-white p-2">

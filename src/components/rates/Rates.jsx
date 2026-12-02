@@ -1,9 +1,42 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import ReactCountryFlag from 'react-country-flag'
 import { IconSearch } from '../icons/Icons'
 import { bn } from '../../utils/lang'
+import api from '../../services/api'
 
-const RATES = [
+function useCallingRates() {
+  const [rates, setRates] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
+  const [retry, setRetry] = useState(0)
+  useEffect(() => {
+    const controller = new AbortController()
+    setLoading(true)
+    setError(false)
+    api.get('/calling-rates', { signal: controller.signal })
+      .then(({ data }) => {
+        const rows = Array.isArray(data) ? data : data?.data
+        if (!Array.isArray(rows)) throw new Error('Invalid calling rates response')
+        const valid = rows.map(row => {
+          if (typeof row.country !== 'string' || !row.country.trim() || typeof row.prefix !== 'string' || !row.prefix.trim() || row.rate_per_minute == null || String(row.rate_per_minute).trim() === '' || !Number.isFinite(Number(row.rate_per_minute)) || Number(row.rate_per_minute) < 0) throw new Error('Invalid rate record')
+          const local = /^bangladesh(?:\b|$)/i.test(row.country.trim()) || /^\+?880/.test(row.prefix.trim())
+          return { ...row, country: row.country.trim(), prefix: row.prefix.trim(), rate: Number(row.rate_per_minute), category: local ? 'local' : 'international' }
+        })
+        if (!controller.signal.aborted) setRates(valid)
+      })
+      .catch(() => { if (!controller.signal.aborted) { setRates([]); setError(true) } })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [retry])
+  return { rates, loading, error, reload: () => setRetry(v => v + 1) }
+}
+
+function formatRate(value, lang) {
+  return new Intl.NumberFormat(lang === 'bn' ? 'bn-BD' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(value)
+}
+
+
+const RATE_TEMPLATES = [
   {
     id: 'mobile',
     category: 'local',
@@ -189,7 +222,8 @@ function normalizeSearch(value) {
     .toLowerCase()
 }
 
-function CountryFlags({ countries }) {
+function CountryFlags({ countries, isApp }) {
+  if (!countries.length && !isApp) return null
   if (!countries.length) {
     return (
       <div
@@ -249,7 +283,7 @@ function CountryFlags({ countries }) {
 
 function RateCard({ rate, lang, onSelect }) {
   const language = lang === 'bn' ? 'bn' : 'en'
-  const isFree = rate.rate === 0
+  const isFree = rate.id === 'app'
 
   return (
     <div
@@ -310,7 +344,7 @@ function RateCard({ rate, lang, onSelect }) {
             </p>
           </div>
 
-          <CountryFlags countries={rate.countries} />
+          <CountryFlags countries={rate.countries} isApp={rate.id === 'app'} />
         </div>
 
         {/* Price & Prefix Row */}
@@ -327,7 +361,7 @@ function RateCard({ rate, lang, onSelect }) {
                 }
               `}
             >
-              {isFree ? 'FREE' : `৳${rate.rate.toFixed(2)}`}
+              {isFree ? 'FREE' : `৳${formatRate(rate.rate, lang)}`}
             </span>
 
             {!isFree && (
@@ -414,6 +448,39 @@ export default function Rates({ lang = 'en' }) {
   const [filter, setFilter] = useState('all')
   const [minutes, setMinutes] = useState(20)
   const [destination, setDestination] = useState('local')
+  const [selectedRateId, setSelectedRateId] = useState(null)
+  const { rates, loading, error, reload } = useCallingRates()
+  const RATES = [
+    RATE_TEMPLATES.find(item => item.id === 'app'),
+    ...rates.map(row => {
+      const country = row.country.toLowerCase()
+      const digits = row.prefix.replace(/\D/g, '')
+      const templateId = row.category === 'local'
+        ? (/landline|btcl|pstn/.test(country) ? 'landline' : 'mobile')
+        : /saudi/.test(country) ? 'saudi'
+        : /malaysia/.test(country) ? 'malaysia'
+        : /united arab emirates|^uae$/.test(country) ? 'uae'
+        : /united kingdom|^uk$/.test(country) ? 'uk'
+        : /united states|^usa$|canada/.test(country) ? 'usa' : null
+      const template = RATE_TEMPLATES.find(item => item.id === templateId)
+      const countries = row.category === 'local' ? ['BD']
+        : templateId === 'usa' ? (/canada/.test(country) ? ['CA'] : ['US'])
+        : template?.countries ?? []
+      return {
+        ...row,
+        id: `api-${row.id ?? row.country + ':' + digits}`,
+        countries,
+        label: { en: row.country, bn: row.country },
+        detail: template?.detail ?? { en: 'International calling', bn: 'আন্তর্জাতিক কল' },
+        note: template?.note ?? { en: 'Rate per minute', bn: 'প্রতি মিনিটের রেট' },
+      }
+    }),
+  ]
+  const categoryRate = category => RATES.filter(r => r.id !== 'app' && r.category === category).reduce((min, r) => !min || r.rate < min.rate ? r : min, null)
+  const localRate = categoryRate('local')
+  const internationalRate = categoryRate('international')
+  const selectedRate = RATES.find(r => r.id === selectedRateId && r.category === destination) ?? categoryRate(destination)
+
 
   const minutesId = useId()
   const language = lang === 'bn' ? 'bn' : 'en'
@@ -442,15 +509,16 @@ export default function Rates({ lang = 'en' }) {
 
   const handleSelectCard = (rate) => {
     setDestination(rate.category === 'international' ? 'international' : 'local')
+    setSelectedRateId(rate.id)
   }
 
-  const calculatorRate = destination === 'local' ? 0.4 : 1.1
+  const calculatorRate = selectedRate?.rate ?? null
   const operatorRate = destination === 'local' ? 2 : 5
   const monthlyMinutes = minutes * 30
 
-  const agniCost = Math.round(monthlyMinutes * calculatorRate)
+  const agniCost = calculatorRate === null ? null : Math.round(monthlyMinutes * calculatorRate)
   const operatorCost = Math.round(monthlyMinutes * operatorRate)
-  const yearlySavings = (operatorCost - agniCost) * 12
+  const yearlySavings = agniCost === null ? null : (operatorCost - agniCost) * 12
 
   const month = lang === 'bn' ? 'মাস' : 'month'
 
@@ -610,6 +678,8 @@ export default function Rates({ lang = 'en' }) {
             sm:grid-cols-2 sm:gap-5 lg:grid-cols-3
           "
         >
+          {loading && <p role="status" className="col-span-full p-4 text-center">{lang === 'bn' ? 'রেট লোড হচ্ছে…' : 'Loading rates…'}</p>}
+          {!loading && error && <div role="alert" className="col-span-full rounded-xl border border-slate-200 bg-white p-5 text-center">{lang === 'bn' ? 'রেট লোড করা যায়নি।' : 'Calling rates could not be loaded.'} <button type="button" onClick={reload} className="ml-2 font-bold text-[#006DA8] underline">{lang === 'bn' ? 'আবার চেষ্টা করুন' : 'Try again'}</button></div>}
           {filtered.map((rate) => (
             <RateCard
               key={rate.id}
@@ -619,7 +689,7 @@ export default function Rates({ lang = 'en' }) {
             />
           ))}
 
-          {filtered.length === 0 && (
+          {!loading && !error && filtered.length === 0 && (
             <div
               role="status"
               className={`
@@ -700,6 +770,7 @@ export default function Rates({ lang = 'en' }) {
               >
                 {lang === 'bn' ? 'গন্তব্য' : 'Destination'}
               </legend>
+              {selectedRate && <p className="mb-2 text-sm text-[#006DA8]">{selectedRate.label[language]} · {selectedRate.prefix} · ৳{formatRate(selectedRate.rate, lang)}/min</p>}
 
               <div
                 className="
@@ -712,7 +783,7 @@ export default function Rates({ lang = 'en' }) {
                     key={item}
                     type="button"
                     aria-pressed={destination === item}
-                    onClick={() => setDestination(item)}
+                    onClick={() => { setDestination(item); setSelectedRateId(null) }}
                     className={`
                       rounded-xl px-3 py-2.5
                       text-[13px] leading-5 sm:text-sm
@@ -733,11 +804,11 @@ export default function Rates({ lang = 'en' }) {
                   >
                     {item === 'local'
                       ? lang === 'bn'
-                        ? 'বিডি মোবাইল (৳০.৪০/মিনিট)'
-                        : 'BD Mobile (৳0.40/min)'
+                        ? `বিডি মোবাইল (${localRate ? '৳' + formatRate(localRate.rate, lang) + '/মিনিট থেকে' : '—'})`
+                        : `BD Mobile (${localRate ? '৳' + formatRate(localRate.rate, lang) + '/min from' : '—'})`
                       : lang === 'bn'
-                        ? 'আন্তর্জাতিক (৳১.১০/মিনিট আনুমানিক)'
-                        : 'International (৳1.10/min estimate)'}
+                        ? `আন্তর্জাতিক (${internationalRate ? '৳' + formatRate(internationalRate.rate, lang) + '/মিনিট থেকে' : '—'})`
+                        : `International (${internationalRate ? '৳' + formatRate(internationalRate.rate, lang) + '/min from' : '—'})`}
                   </button>
                 ))}
               </div>
@@ -762,7 +833,7 @@ export default function Rates({ lang = 'en' }) {
               </span>
 
               <span className="font-bold [font-synthesis:weight] tabular-nums text-[#006DA8]">
-                ৳{agniCost.toLocaleString()} / {month}
+                {agniCost === null ? '—' : `৳${agniCost.toLocaleString()} / ${month}`}
               </span>
             </div>
 
@@ -790,7 +861,7 @@ export default function Rates({ lang = 'en' }) {
               <p
                 className={`text-base sm:text-lg font-bold [font-synthesis:weight] leading-snug text-[#003366] ${bn(lang)}`}
               >
-                {lang === 'bn'
+                {yearlySavings === null ? (lang === 'bn' ? 'রেট পাওয়া যায়নি' : 'Rate unavailable') : lang === 'bn'
                   ? `AgniTalk-এ বছরে প্রায় ৳${yearlySavings.toLocaleString()} সাশ্রয় করুন!`
                   : `You Save ~৳${yearlySavings.toLocaleString()} Every Year with AgniTalk!`}
               </p>

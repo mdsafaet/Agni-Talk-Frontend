@@ -1,4 +1,4 @@
-
+import { useEffect, useState } from 'react'
 import { FaApple, FaGooglePlay } from 'react-icons/fa'
 import {
   FiArrowUpRight,
@@ -11,6 +11,7 @@ import {
 } from 'framer-motion'
 
 import QRCode from './QRCode'
+import api from '../../services/api'
 import { bn, display } from '../../utils/lang'
 
 /* ========================================
@@ -235,20 +236,75 @@ function QRDownloadDock() {
 }
 
 /* Larger campaign image with lower-left QR dock */
+function resolveCampaignImage(payload) {
+  const row = Array.isArray(payload) ? payload[0] : payload
+  const value = typeof row === 'string'
+    ? row
+    : row?.image_url || row?.image
+  if (typeof value !== 'string' || !value.trim()) return null
+
+  try {
+    const base = new URL(api.defaults.baseURL || '/api', window.location.origin)
+    const path = value.trim()
+    if (/^https?:\/\//i.test(path)) {
+      const url = new URL(path)
+      // Correct Laravel-generated localhost URLs using the configured API origin.
+      if (['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) {
+        return new URL(url.pathname + url.search + url.hash, base.origin).href
+      }
+      return url.href
+    }
+    const relative = path.replace(/^\/+/, '').replace(/^public\//, '')
+    return new URL(relative.startsWith('storage/') ? '/' + relative : '/storage/' + relative, base.origin).href
+  } catch {
+    return null
+  }
+}
+
 function CampaignVisual({ lang, isBangla, reduced }) {
+  const [campaignImage, setCampaignImage] = useState(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    let active = true
+    async function loadCampaign() {
+      try {
+        const response = await api.get('/campaign-image', { signal: controller.signal })
+        const data = response.data
+        const row = data && typeof data === 'object' && 'data' in data ? data.data : data
+        if (active) setCampaignImage(resolveCampaignImage(row))
+      } catch (error) {
+        if (active) {
+          console.warn('Campaign image request failed:', error.response?.status || error.message)
+          setCampaignImage(null)
+        }
+      }
+    }
+    loadCampaign()
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [])
+
   return (
     <motion.div
       variants={containerVariants}
       className="relative mx-auto w-full min-w-0 max-w-[720px] xl:ml-auto xl:mr-0"
     >
-      <motion.div variants={imageVariants} className="relative z-10 ml-auto w-full min-w-0 max-w-[600px]">
+      {campaignImage && (
+      <motion.div key={campaignImage} variants={imageVariants} initial={reduced ? false : 'hidden'} animate="visible" className="relative z-10 ml-auto w-full min-w-0 max-w-[600px]">
         <motion.div
           whileHover={reduced ? undefined : { y: -3 }}
           transition={{ type: 'spring', stiffness: 240, damping: 26 }}
           className="rounded-2xl"
         >
         <img
-          src="/images/campaign.webp"
+          src={campaignImage}
+          onError={() => {
+            console.warn('Campaign image failed to load:', campaignImage)
+            setCampaignImage(null)
+          }}
           alt={isBangla ? 'অগ্নিটক অ্যাপ এবং ভার্চুয়াল নম্বরের প্রচারণা' : 'AgniTalk campaign featuring the Agni virtual number and mobile app'}
           width="1000"
           height="1000"
@@ -259,6 +315,7 @@ function CampaignVisual({ lang, isBangla, reduced }) {
         />
         </motion.div>
       </motion.div>
+      )}
       <QRDownloadDock lang={lang} isBangla={isBangla} />
     </motion.div>
   )

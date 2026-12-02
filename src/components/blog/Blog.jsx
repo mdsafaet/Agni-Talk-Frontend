@@ -8,6 +8,7 @@ import {
 } from 'react-icons/fi'
 import { IconArrowRight } from '../icons/Icons'
 import { bn, display } from '../../utils/lang'
+import api from '../../services/api'
 
 const CATEGORIES = [
   { id: 'all', en: 'All', bn: 'সব' },
@@ -16,192 +17,43 @@ const CATEGORIES = [
   { id: 'safety', en: 'Security', bn: 'নিরাপত্তা' },
 ]
 
-const POSTS = [
-  {
-    id: 'byte-saver',
-    category: 'tips',
-    cover: {
-      src: '/app/low-bandwidth.jpg',
-      kind: 'phone',
-      alt: 'Low bandwidth screen in AgniTalk',
-    },
-    date: '2026-11-04',
-    readMin: 4,
-    en: {
-      title: 'How to Save Up to 70% Data on Every Call',
-      excerpt:
-        'A simple guide to getting clear HD calls on slow 2G/3G networks using AgniTalk’s Byte Saver™ technology.',
-      body: [
-        'Mobile data can run out quickly when making frequent voice calls over cellular networks. AgniTalk’s built-in Byte Saver™ engine solves this by dynamically compressing voice packets and filtering out silent pauses during conversations.',
-        'Unlike standard VoIP apps that require high constant bandwidth, Byte Saver™ adapts in real time to 2G, 3G, 4G, and congested Wi-Fi connections—reducing data usage by up to 70% while keeping voices natural and clear.',
-        'Byte Saver™ is enabled automatically on every AgniTalk call, so you do not need to adjust any complicated settings before dialing.',
-      ],
-    },
-    bn: {
-      title: 'প্রতিটি কলে ৭০% পর্যন্ত ডাটা সাশ্রয় করার উপায়',
-      excerpt:
-        'Byte Saver™ প্রযুক্তি ব্যবহার করে ধীর নেটওয়ার্কেও পরিষ্কার এইচডি কল করার সহজ গাইড।',
-      body: [
-        'মোবাইল ডাটা ব্যবহার করে নিয়মিত ভয়েস কল করলে দ্রুত ইন্টারনেট শেষ হয়ে যেতে পারে। AgniTalk-এর বিল্ট-ইন Byte Saver™ প্রযুক্তি কথোপকথনের নীরব অংশ বাদ দিয়ে এবং ভয়েস প্যাকেট অপ্টিমাইজ করে এই সমস্যার সমাধান করে।',
-        'সাধারণ VoIP অ্যাপের তুলনায় এটি 2G, 3G, 4G কিংবা দুর্বল Wi-Fi নেটওয়ার্কেও স্বয়ংক্রিয়ভাবে মানিয়ে নিয়ে ৭০% পর্যন্ত কম ডাটা খরচ করে এবং ভয়েস পরিষ্কার রাখে।',
-        'প্রতিটি AgniTalk কলে Byte Saver™ স্বয়ংক্রিয়ভাবে চালু থাকে, তাই আলাদা কোনো সেটিংস পরিবর্তনের প্রয়োজন নেই।',
-      ],
-    },
-  },
-  {
-    id: 'bkash-topup',
-    category: 'tips',
-    cover: { src: '/images/wallet.webp', kind: 'icon', alt: 'Wallet' },
-    date: '2026-10-28',
-    readMin: 3,
-    en: {
-      title: 'Top Up with bKash or Nagad in Under a Minute',
-      excerpt:
-        'Step-by-step: add balance to your AgniTalk account and start calling any number in Bangladesh instantly.',
-      body: [
-        'Recharging your AgniTalk wallet takes less than 60 seconds directly inside the mobile app—no scratch cards or store visits needed.',
-        'Open AgniTalk, tap the "Top Up" button on your home screen, choose bKash, Nagad, or Card (SSLCommerz), enter your desired amount, and confirm with your PIN and OTP.',
-        'Your balance is credited immediately and never expires as long as your 09606 account remains active.',
-      ],
-    },
-    bn: {
-      title: 'এক মিনিটেরও কমে বিকাশ বা নগদে রিচার্জ করুন',
-      excerpt:
-        'ধাপে ধাপে দেখুন কীভাবে ব্যালেন্স যোগ করে বাংলাদেশের যেকোনো নম্বরে কল শুরু করবেন।',
-      body: [
-        'অ্যাপের ভেতর থেকেই মাত্র ৬০ সেকেন্ডের কম সময়ে আপনার AgniTalk অ্যাকাউন্ট রিচার্জ করতে পারবেন—কোনো দোকানে যাওয়ার প্রয়োজন নেই।',
-        'AgniTalk অ্যাপ খুলে হোম স্ক্রিনের "টপ আপ" বাটনে ট্যাপ করুন, বিকাশ, নগদ অথবা কার্ড (SSLCommerz) নির্বাচন করুন, টাকার পরিমাণ লিখুন এবং পিন ও ওটিপি দিয়ে নিশ্চিত করুন।',
-        'সাথে সাথেই আপনার অ্যাকাউন্টে ব্যালেন্স যোগ হয়ে যাবে এবং আপনি দেশের যেকোনো মোবাইল বা ল্যান্ডলাইনে কল করতে পারবেন।',
-      ],
-    },
-  },
-  {
-    id: 'nid-verification',
-    category: 'safety',
-    cover: {
-      src: '/images/app/registration.webp',
-      kind: 'phone',
-      alt: 'AgniTalk registration screen',
-    },
-    date: '2026-10-20',
-    readMin: 5,
-    en: {
-      title: 'Why NID Verification Keeps Your 09606 Number Safe',
-      excerpt:
-        'What the BTRC verification step involves, what data is checked, and how your information is protected.',
-      body: [
-        'Every AgniTalk user receives a dedicated 09606 virtual IPTSP number that can receive calls from any mobile or landline operator in Bangladesh.',
-        'Under Bangladesh Telecommunication Regulatory Commission (BTRC) rules, identity verification via National ID (NID) is required to prevent spam, spoofing, and unauthorized number misuse.',
-        'Your NID details are verified securely through the Election Commission’s Porichoy API over an encrypted connection and are never stored as raw files on your device.',
-      ],
-    },
-    bn: {
-      title: 'NID যাচাই কেন আপনার ০৯৬০৬ নম্বরকে নিরাপদ রাখে',
-      excerpt:
-        'BTRC যাচাই ধাপে কী হয়, কোন তথ্য যাচাই করা হয় এবং আপনার তথ্য কীভাবে সুরক্ষিত থাকে।',
-      body: [
-        'প্রতিটি AgniTalk ব্যবহারকারী একটি নিজস্ব ০৯৬০৬ ভার্চুয়াল IPTSP নম্বর পান, যাতে দেশের যেকোনো মোবাইল বা ল্যান্ডলাইন থেকে কল রিসিভ করা যায়।',
-        'বাংলাদেশ টেলিযোগাযোগ নিয়ন্ত্রণ কমিশন (BTRC)-এর বিধিমালা অনুযায়ী স্প্যাম ও অপব্যবহার রোধে জাতীয় পরিচয়পত্র (NID) যাচাই বাধ্যতামূলক।',
-        'আপনার NID তথ্য এনক্রিপ্টেড সংযোগের মাধ্যমে নির্বাচন কমিশনের Porichoy API দ্বারা যাচাই করা হয় এবং সম্পূর্ণ নিরাপদ থাকে।',
-      ],
-    },
-  },
-  {
-    id: 'group-video',
-    category: 'news',
-    cover: {
-      src: '/images/app/video-call.webp',
-      kind: 'phone',
-      alt: 'Group video call in AgniTalk',
-    },
-    date: '2026-10-12',
-    readMin: 3,
-    en: {
-      title: 'Group Video Calls: Now Up to 6 Participants',
-      excerpt:
-        'Meet family and teams in HD from anywhere. Here’s how to start and manage a group video call.',
-      body: [
-        'Connecting with family across cities or catching up with teammates is now easier with multi-party HD video calling in AgniTalk.',
-        'Start a one-on-one video call with any AgniTalk contact and tap the "Add Participant" icon to bring up to 6 people into the same room—completely free of per-minute call charges.',
-        'Dynamic video bitrate adjustment ensures smooth video playback even when one participant is on mobile data.',
-      ],
-    },
-    bn: {
-      title: 'গ্রুপ ভিডিও কল: এখন ৬ জন পর্যন্ত',
-      excerpt:
-        'যেকোনো জায়গা থেকে পরিবার ও টিমের সাথে এইচডিতে কথা বলুন। গ্রুপ ভিডিও কল শুরু করার নিয়ম দেখুন।',
-      body: [
-        'দূরে থাকা পরিবার কিংবা অফিস টিমের সাথে একসাথে কথা বলা এখন আরও সহজ AgniTalk-এর গ্রুপ ভিডিও কল ফিচারের মাধ্যমে।',
-        'যেকোনো AgniTalk কন্টাক্টের সাথে ভিডিও কল শুরু করে "Add Participant" আইকনে ট্যাপ করে একসাথে ৬ জন পর্যন্ত যুক্ত করতে পারবেন—কোনো মিনিট চার্জ ছাড়াই।',
-        'মোবাইল ডাটাতেও যেন ভিডিও আটকে না যায় সেজন্য অ্যাপটি স্বয়ংক্রিয়ভাবে ভিডিও কোয়ালিটি অপ্টিমাইজ করে।',
-      ],
-    },
-  },
-  {
-    id: 'international-rates',
-    category: 'tips',
-    cover: {
-      src: '/app/low-rates.jpg',
-      kind: 'phone',
-      alt: 'International SMS and VoIP rates screen',
-    },
-    date: '2026-10-05',
-    readMin: 4,
-    en: {
-      title: 'Calling Family Abroad: Cheapest Routes Explained',
-      excerpt:
-        'A quick look at international calling to the Middle East, UK, USA and Malaysia, and how to check live rates.',
-      body: [
-        'Calling international mobile and landline numbers through standard operator roaming or ISD tariffs can quickly drain your balance.',
-        'With AgniTalk, you can call popular destinations—including Saudi Arabia (৳0.80/min), UAE (৳0.90/min), Malaysia (৳0.70/min), USA & Canada (৳1.10/min), and the UK (৳1.20/min)—with transparent 1-second pulse billing.',
-        'Visit the Rates page anytime to search by country name or dialing prefix before placing your call.',
-      ],
-    },
-    bn: {
-      title: 'প্রবাসে পরিবারকে কল: সবচেয়ে সাশ্রয়ী রুট',
-      excerpt:
-        'মধ্যপ্রাচ্য, যুক্তরাজ্য, যুক্তরাষ্ট্র ও মালয়েশিয়ায় কলের রেট এবং লাইভ রেট দেখার নিয়ম।',
-      body: [
-        'সাধারণ মোবাইল অপারেটরের আন্তর্জাতিক কল রেটে বিদেশে কথা বললে দ্রুত ব্যালেন্স শেষ হয়ে যায়।',
-        'AgniTalk-এর মাধ্যমে সৌদি আরব (৳০.৮০/মিনিট), সংযুক্ত আরব আমিরাত (৳০.৯০/মিনিট), মালয়েশিয়া (৳০.৭০/মিনিট), যুক্তরাষ্ট্র ও কানাডা (৳১.১০/মিনিট) এবং যুক্তরাজ্যে (৳১.২০/মিনিট) ১-সেকেন্ড পালসে কথা বলতে পারবেন।',
-        'কল করার আগে আমাদের Rates পেজ থেকে যেকোনো দেশের নাম বা কোড লিখে লাইভ কল রেট দেখে নিতে পারেন।',
-      ],
-    },
-  },
-  {
-    id: 'privacy',
-    category: 'safety',
-    cover: {
-      src: '/app/privacy.jpg',
-      kind: 'phone',
-      alt: 'Safety and privacy screen in AgniTalk',
-    },
-    date: '2026-09-29',
-    readMin: 3,
-    en: {
-      title: 'Staying Private: How TLS Encryption Protects Your Calls',
-      excerpt:
-        'A plain-language explanation of how your calls and messages are protected from end to end.',
-      body: [
-        'Whether you are on public Wi-Fi at a café or using mobile data on the go, your conversations deserve strong protection.',
-        'AgniTalk secures call signaling and instant messages using Transport Layer Security (TLS) encryption, preventing eavesdropping or tampering while data travels across networks.',
-        'Combined with BTRC-compliant infrastructure operated by Agni Systems Limited, your personal communication stays private and reliable.',
-      ],
-    },
-    bn: {
-      title: 'গোপনীয়তা: TLS এনক্রিপশন কীভাবে আপনার কল সুরক্ষিত রাখে',
-      excerpt:
-        'সহজ ভাষায় জানুন কীভাবে আপনার কল ও বার্তা শুরু থেকে শেষ পর্যন্ত সুরক্ষিত থাকে।',
-      body: [
-        'পাবলিক Wi-Fi কিংবা মোবাইল ডাটা—যে নেটওয়ার্কই ব্যবহার করুন না কেন, আপনার ব্যক্তিগত কথোপকথনের নিরাপত্তা সবচেয়ে গুরুত্বপূর্ণ।',
-        'AgniTalk কল সিগন্যালিং এবং ইনস্ট্যান্ট মেসেজ সুরক্ষিত রাখতে TLS (Transport Layer Security) এনক্রিপশন ব্যবহার করে, যা অননুমোদিত প্রবেশ রোধ করে।',
-        'অগ্নি সিস্টেমস লিমিটেডের বিটিআরসি অনুমোদিত নেটওয়ার্ক অবকাঠামোয় আপনার যোগাযোগ থাকে নিরাপদ ও নির্ভরযোগ্য।',
-      ],
-    },
-  },
-]
+// Presentation metadata for the original articles; no static article content.
+const ORIGINAL_META = {
+  'byte-saver': { category: 'tips', kind: 'phone' },
+  'bkash-topup': { category: 'tips', kind: 'icon' },
+  'nid-verification': { category: 'safety', kind: 'phone' },
+  'group-video': { category: 'news', kind: 'phone' },
+  'international-rates': { category: 'tips', kind: 'phone' },
+  'privacy': { category: 'safety', kind: 'phone' },
+}
+
+function normalizePost(row) {
+  const meta = ORIGINAL_META[row.slug]
+  const content = String(row.content ?? '')
+  const body = content.split(/\r?\n/).map(p => p.trim()).filter(Boolean)
+  const article = {
+    title: String(row.title ?? ''),
+    excerpt: String(row.excerpt ?? ''),
+    body,
+  }
+  return {
+    id: row.id,
+    slug: row.slug,
+    category: meta?.category ?? 'general',
+   cover: {
+  src: row.cover_image_url || row.cover_image || '',
+  kind: meta?.kind ?? 'photo',
+  alt: article.title,
+},
+    date: row.created_at,
+    readMin: content.trim() ? Math.max(1, Math.ceil(content.trim().split(/\s+/).length / 200)) : null,
+    en: article,
+    bn: article,
+  }
+}
 
 const CATEGORY_THEME = {
+  general: { accent: '#0088D0', ink: '#005B8C', bg: '#EAF6FC' },
   tips: { accent: '#0088D0', ink: '#005B8C', bg: '#EAF6FC' },
   news: { accent: '#F58220', ink: '#984708', bg: '#FFF3E8' },
   safety: { accent: '#E00010', ink: '#A81020', bg: '#FFF0F1' },
@@ -209,14 +61,15 @@ const CATEGORY_THEME = {
 
 function Cover({ cover, tall, category }) {
   const isIcon = cover.kind === 'icon'
+  const isPhoto = cover.kind === 'photo'
   return (
     <div
       style={{ backgroundColor: CATEGORY_THEME[category]?.bg || '#EDF7FC' }}
       className={`flex justify-center overflow-hidden ${
-        isIcon ? 'items-center' : 'items-start pt-5'
+        isIcon || isPhoto ? 'items-center' : 'items-start pt-5'
       } ${tall ? 'min-h-[240px] lg:min-h-full' : 'h-44'}`}
     >
-      <img
+      {cover.src && <img
         src={cover.src}
         alt={cover.alt}
         loading="lazy"
@@ -224,16 +77,18 @@ function Cover({ cover, tall, category }) {
         className={
           isIcon
             ? 'h-24 w-auto'
+            : isPhoto ? 'h-full max-h-[320px] w-full object-contain'
             : `w-36 rounded-t-[18px] shadow-[0_8px_24px_rgba(0,51,102,0.12)] ${
                 tall ? 'lg:w-44' : ''
               }`
         }
-      />
+      />}
     </div>
   )
 }
 
 function formatDate(iso, lang) {
+  if (!iso || Number.isNaN(Date.parse(iso))) return '—'
   return new Date(iso).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', {
     day: 'numeric',
     month: 'short',
@@ -247,10 +102,10 @@ function PostMeta({ post, lang }) {
       className={`flex items-center gap-2 font-agni-body text-xs text-slate-700 ${bn(lang)}`}
     >
       <span>{formatDate(post.date, lang)}</span>
-      <span>·</span>
+      {post.readMin != null && <><span>·</span>
       <span>
         {post.readMin} {lang === 'bn' ? 'মিনিট পড়া' : 'min read'}
-      </span>
+      </span></>}
     </div>
   )
 }
@@ -258,15 +113,56 @@ function PostMeta({ post, lang }) {
 export default function Blog({ lang = 'en' }) {
   const [category, setCategory] = useState('all')
   const [activePostId, setActivePostId] = useState(null)
+  const [posts, setPosts] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
+  const [retry, setRetry] = useState(0)
+  const [detail, setDetail] = useState(null)
+  const [detailError, setDetailError] = useState(false)
+  const [detailRetry, setDetailRetry] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    setLoading(true)
+    setError(false)
+    api.get('/blogs', { signal: controller.signal }).then(response => {
+      const rows = response.data?.data
+      if (!Array.isArray(rows)) throw new Error('Invalid blog response')
+      if (!controller.signal.aborted) setPosts(rows.filter(row => row.is_published !== false && row.is_published !== 0 && row.is_published !== '0').map(normalizePost))
+    }).catch(() => {
+      if (!controller.signal.aborted) setError(true)
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoading(false)
+    })
+    return () => controller.abort()
+  }, [retry])
 
   const isBangla = lang === 'bn'
-  const visible = POSTS.filter(
+  const visible = (loading || error ? [] : posts).filter(
     (p) => category === 'all' || p.category === category,
   )
   const [featured, ...rest] = visible
 
-  const activeIndex = POSTS.findIndex((p) => p.id === activePostId)
-  const activePost = activeIndex >= 0 ? POSTS[activeIndex] : null
+  const activeIndex = posts.findIndex((p) => p.id === activePostId)
+  const selectedPost = activeIndex >= 0 ? posts[activeIndex] : null
+  const slug = selectedPost?.slug
+  const activePost = detail?.slug === slug && selectedPost ? detail : selectedPost
+  const detailReady = !!activePost && detail?.slug === slug
+
+  useEffect(() => {
+    setDetail(null)
+    setDetailError(false)
+    if (!slug) return
+    const controller = new AbortController()
+    api.get(`/blogs/${encodeURIComponent(slug)}`, { signal: controller.signal }).then(response => {
+      const row = response.data?.data
+      if (!row || typeof row !== 'object' || Array.isArray(row) || typeof row.content !== 'string') throw new Error('Invalid article response')
+      if (!controller.signal.aborted) setDetail(normalizePost({ ...row, slug }))
+    }).catch(() => {
+      if (!controller.signal.aborted) setDetailError(true)
+    })
+    return () => controller.abort()
+  }, [slug, detailRetry])
 
   useEffect(() => {
     if (!activePost) return undefined
@@ -285,23 +181,23 @@ export default function Blog({ lang = 'en' }) {
       document.body.style.overflow = previousOverflow
       window.removeEventListener('keydown', handleKeyDown)
     }
-  }, [activePost])
+  }, [activePostId])
 
   const label = (id) => {
     const c = CATEGORIES.find((x) => x.id === id)
-    return isBangla ? c.bn : c.en
+    return c ? (isBangla ? c.bn : c.en) : (isBangla ? 'ব্লগ' : 'Blog')
   }
 
   const goPrevPost = () => {
     if (activeIndex < 0) return
-    const prevIdx = (activeIndex - 1 + POSTS.length) % POSTS.length
-    setActivePostId(POSTS[prevIdx].id)
+    const prevIdx = (activeIndex - 1 + posts.length) % posts.length
+    setActivePostId(posts[prevIdx].id)
   }
 
   const goNextPost = () => {
     if (activeIndex < 0) return
-    const nextIdx = (activeIndex + 1) % POSTS.length
-    setActivePostId(POSTS[nextIdx].id)
+    const nextIdx = (activeIndex + 1) % posts.length
+    setActivePostId(posts[nextIdx].id)
   }
 
   return (
@@ -544,7 +440,9 @@ export default function Blog({ lang = 'en' }) {
           ))}
         </div>
 
-        {visible.length === 0 && (
+        {loading && <div role="status" className="rounded-xl border border-slate-200 bg-white py-10 text-center text-slate-700">{isBangla ? 'লোড হচ্ছে…' : 'Loading blogs…'}</div>}
+        {!loading && error && <div role="alert" className="rounded-xl border border-slate-200 bg-white py-10 text-center text-slate-700">{isBangla ? 'ব্লগ লোড করা যায়নি।' : 'Could not load blogs.'} <button type="button" className="ml-2 font-bold text-[#006DA8]" onClick={() => setRetry(n => n + 1)}>{isBangla ? 'আবার চেষ্টা করুন' : 'Try again'}</button></div>}
+        {!loading && !error && visible.length === 0 && (
           <div
             role="status"
             className={`
@@ -631,7 +529,7 @@ export default function Blog({ lang = 'en' }) {
               </h3>
 
               <div className={`space-y-3.5 text-[15px] sm:text-base leading-relaxed text-slate-700 ${bn(lang)}`}>
-                {(isBangla ? activePost.bn.body : activePost.en.body).map(
+                {detailError ? <div role="alert">{isBangla ? 'আর্টিকেল লোড করা যায়নি।' : 'Could not load article.'} <button type="button" className="font-bold text-[#006DA8]" onClick={() => setDetailRetry(n => n + 1)}>{isBangla ? 'আবার চেষ্টা করুন' : 'Try again'}</button></div> : !detailReady ? <p role="status">{isBangla ? 'লোড হচ্ছে…' : 'Loading article…'}</p> : (isBangla ? activePost.bn.body : activePost.en.body).map(
                   (paragraph, index) => (
                     <p key={index}>{paragraph}</p>
                   ),
