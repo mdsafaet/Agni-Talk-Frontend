@@ -4,69 +4,6 @@ import { FiArrowRight, FiPhoneCall, FiCalendar, FiGift } from 'react-icons/fi'
 import { bn } from '../../utils/lang'
 import api from '../../services/api'
 
-const PACKAGE_TEMPLATES = [
-  {
-    badge: { en: 'Most Popular', bn: 'সবচেয়ে জনপ্রিয়' },
-    en: {
-      name: 'Talk 100 Pack',
-      price: '৳49',
-      desc: '100 minutes to any Bangladesh mobile/landline. Valid 7 days.',
-      minutes: '100 min',
-      validity: '7 days',
-      bonus: '',
-    },
-    bn: {
-      name: 'টক ১০০ প্যাক',
-      price: '৳49',
-      desc: 'যেকোনো বাংলাদেশী মোবাইল/ল্যান্ডলাইনে ১০০ মিনিট।',
-      minutes: '১০০ মিনিট',
-      validity: '৭ দিন',
-      bonus: '',
-    },
-    highlight: true,
-  },
-  {
-    badge: { en: 'Best Value', bn: 'সেরা মূল্য' },
-    en: {
-      name: 'Talk 500 Pack',
-      price: '৳199',
-      desc: '500 minutes to any number. Valid 30 days. Extra 50 min bonus!',
-      minutes: '500+50 min',
-      validity: '30 days',
-      bonus: '+50 min Bonus',
-    },
-    bn: {
-      name: 'টক ৫০০ প্যাক',
-      price: '৳199',
-      desc: '৫০০ মিনিট + ৫০ মিনিট বোনাস। ৩০ দিন মেয়াদ।',
-      minutes: '৫০০+৫০ মিনিট',
-      validity: '৩০ দিন',
-      bonus: '+৫০ মিনিট বোনাস',
-    },
-    highlight: false,
-  },
-  {
-    badge: { en: 'Quick Pack', bn: 'কুইক প্যাক' },
-    en: {
-      name: 'Talk 30 Pack',
-      price: '৳18',
-      desc: '30 minutes to any Bangladesh number. Valid 3 days.',
-      minutes: '30 min',
-      validity: '3 days',
-      bonus: '',
-    },
-    bn: {
-      name: 'টক ৩০ প্যাক',
-      price: '৳18',
-      desc: 'যেকোনো নাম্বারে ৩০ মিনিট। ৩ দিন মেয়াদ।',
-      minutes: '৩০ মিনিট',
-      validity: '৩ দিন',
-      bonus: '',
-    },
-    highlight: false,
-  },
-]
-
 const THEMES = [
   { accent: '#0088D0', ink: '#005B8C', soft: '#EAF6FC' },
   { accent: '#F58220', ink: '#934509', soft: '#FFF3E8' },
@@ -120,6 +57,8 @@ export default function Packages({
         if (!controller.signal.aborted) {
           setPackages(data.map(row => {
             if (typeof row.name !== 'string' || !row.name.trim() || ['price', 'minutes', 'validity_days'].some(key => row[key] == null || String(row[key]).trim() === '' || !Number.isFinite(Number(row[key])) || Number(row[key]) < 0)) throw new Error('Invalid package record')
+            const bonus = Number(row.bonus_minutes ?? 0)
+            if (!Number.isInteger(bonus) || bonus < 0 || bonus > Number(row.minutes)) throw new Error('Invalid bonus minutes')
             return row
           }))
         }
@@ -144,29 +83,34 @@ export default function Packages({
 
   const format = value => new Intl.NumberFormat(language === 'bn' ? 'bn-BD' : 'en-US', { maximumFractionDigits: 2 }).format(Number(value))
   const PACKAGES = packages.map(row => {
-    const template = PACKAGE_TEMPLATES.find(p => p.en.name.toLowerCase() === row.name.trim().toLowerCase() || p.bn.name === row.name.trim())
-    // The API minutes value already includes any bonus minutes.
     const totalMinutes = Number(row.minutes)
-    const normalizedName = row.name.replace(/[০-৯]/g, digit => '০১২৩৪৫৬৭৮৯'.indexOf(digit))
-    const namedMinutes = (template?.en.name ?? normalizedName).match(/^Talk\s+(\d+)\s+Pack$/i)?.[1]
-    const baseMinutes = namedMinutes === undefined
-      ? totalMinutes
-      : Math.min(totalMinutes, Number(namedMinutes))
-    const bonus = Math.max(0, totalMinutes - baseMinutes)
-    const hasBonus = Number.isFinite(bonus) && bonus > 0
+    const bonusMinutes = Number(row.bonus_minutes ?? 0)
+    const baseMinutes = totalMinutes - bonusMinutes
+    const hasBonus = bonusMinutes > 0
     const mins = format(baseMinutes)
     const days = format(row.validity_days)
-    const extra = hasBonus ? format(bonus) : ''
-    const content = isBangla ? {
-      name: row.name, price: `৳${format(row.price)}`,
-      desc: `${mins} মিনিট। ${days} দিন মেয়াদ।${hasBonus ? ` অতিরিক্ত ${extra} মিনিট বোনাস!` : ''}`,
-      minutes: `${mins}${hasBonus ? '+' + extra : ''} মিনিট`, validity: `${days} দিন`, bonus: hasBonus ? `+${extra} মিনিট বোনাস` : '',
-    } : {
-      name: row.name, price: `৳${format(row.price)}`,
-      desc: `${mins} minutes${template?.en.name === 'Talk 100 Pack' ? ' to any Bangladesh mobile/landline' : template?.en.name === 'Talk 30 Pack' ? ' to any Bangladesh number' : template?.en.name === 'Talk 500 Pack' ? ' to any number' : ''}. Valid ${days} days.${hasBonus ? ` Extra ${extra} min bonus!` : ''}`,
-      minutes: `${mins}${hasBonus ? '+' + extra : ''} min`, validity: `${days} days`, bonus: hasBonus ? `+${extra} min Bonus` : '',
+    const extra = format(bonusMinutes)
+    const description = isBangla
+      ? (row.description_bn || row.description || '')
+      : (row.description || '')
+
+    const content = {
+      name: isBangla ? (row.name_bn || row.name) : row.name,
+      price: `৳${format(row.price)}`,
+      desc: description,
+      minutes: `${mins}${hasBonus ? '+' + extra : ''} ${isBangla ? 'মিনিট' : 'min'}`,
+      validity: `${days} ${isBangla ? 'দিন' : 'days'}`,
+      bonus: hasBonus
+        ? `+${extra} ${isBangla ? 'মিনিট বোনাস' : 'min Bonus'}`
+        : '',
     }
-    return { id: row.id ?? row.name, badge: template?.badge ?? { en: 'Voice Pack', bn: 'ভয়েস প্যাক' }, highlight: template?.highlight ?? false, [language]: content }
+
+    return {
+      id: row.id,
+      badge: { en: row.badge || '', bn: row.badge_bn || row.badge || '' },
+      highlight: row.is_highlighted === true || row.is_highlighted === 1,
+      [language]: content,
+    }
   })
 
   return (
@@ -204,7 +148,7 @@ export default function Packages({
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-[var(--pack-ink)]">
                       <FiPhoneCall aria-hidden="true" className="h-5 w-5" />
                     </span>
-                    <span className="rounded-md bg-white/80 px-2.5 py-1 text-[13px] font-bold text-[var(--pack-ink)]">{pack.badge[language]}</span>
+                    {pack.badge[language] && (<span className="rounded-md bg-white/80 px-2.5 py-1 text-[13px] font-bold text-[var(--pack-ink)]">{pack.badge[language]}</span>)}
                   </div>
                   <h3 className={`mb-2 text-[22px] font-bold leading-snug text-[#003366] ${font}`} style={{fontFamily:'inherit'}}>{content.name}</h3>
                   <div className="flex flex-wrap items-baseline gap-2">

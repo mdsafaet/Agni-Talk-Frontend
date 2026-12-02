@@ -8,10 +8,22 @@ import FinalCTA from '../components/shared/FinalCTA'
 import Packages from '../components/packages/Packages'
 import RatesPreview from '../components/rates/RatesPreview'
 
+import SEO from './../components/shared/SEO';
+
+
 const Home = () => {
   const { lang = 'en' } = useOutletContext() ?? {}
 
   return (
+    <>     
+     <SEO
+        title="AgniTalk | Calling Rates, Voice Packages & App Download"
+        description="Explore AgniTalk calling rates and voice packages in Bangladesh. Find app downloads, registration guidance and recharge information."
+        path="/"
+        image="/images/phones-register-call.webp"
+      />
+
+    
     <Page lang={lang}>
       <Hero lang={lang} />
       <DownloadBar lang={lang} />
@@ -20,6 +32,7 @@ const Home = () => {
       <Packages lang={lang} />
       <FinalCTA lang={lang} />
     </Page>
+    </>
   )
 }
 
