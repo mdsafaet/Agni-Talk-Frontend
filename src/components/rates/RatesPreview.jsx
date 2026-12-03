@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ReactCountryFlag from 'react-country-flag'
 import {
@@ -9,40 +8,6 @@ import {
   FiSmartphone,
 } from 'react-icons/fi'
 import { bn, display } from '../../utils/lang'
-
-import api from '../../services/api'
-
-function useCallingRates() {
-  const [rates, setRates] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(false)
-  const [retry, setRetry] = useState(0)
-  useEffect(() => {
-    const controller = new AbortController()
-    setLoading(true)
-    setError(false)
-    api.get('/calling-rates', { signal: controller.signal })
-      .then(({ data }) => {
-        const rows = Array.isArray(data) ? data : data?.data
-        if (!Array.isArray(rows)) throw new Error('Invalid calling rates response')
-        const valid = rows.map(row => {
-          if (typeof row.country !== 'string' || !row.country.trim() || typeof row.prefix !== 'string' || !row.prefix.trim() || row.rate_per_minute == null || String(row.rate_per_minute).trim() === '' || !Number.isFinite(Number(row.rate_per_minute)) || Number(row.rate_per_minute) < 0) throw new Error('Invalid rate record')
-          const local = /^bangladesh(?:\b|$)/i.test(row.country.trim()) || /^\+?880/.test(row.prefix.trim())
-          return { ...row, country: row.country.trim(), prefix: row.prefix.trim(), rate: Number(row.rate_per_minute), category: local ? 'local' : 'international' }
-        })
-        if (!controller.signal.aborted) setRates(valid)
-      })
-      .catch(() => { if (!controller.signal.aborted) { setRates([]); setError(true) } })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
-    return () => controller.abort()
-  }, [retry])
-  return { rates, loading, error, reload: () => setRetry(v => v + 1) }
-}
-
-function formatRate(value, lang) {
-  return new Intl.NumberFormat(lang === 'bn' ? 'bn-BD' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(value)
-}
-
 
 const FEATURED_RATES = [
   {
@@ -146,29 +111,7 @@ const COUNTRY_NAMES = {
 
 export default function RatesPreview({ lang = 'en', to = '/rates' }) {
   const isBangla = lang === 'bn'
-  const { rates, loading, error, reload } = useCallingRates()
-  const featured = FEATURED_RATES.map(item => {
-    if (item.isFree) return item
-    const local = item.id === 'mobile'
-    const rows = rates.filter(row => row.category === (local ? 'local' : 'international'))
-    const minimum = rows.length ? Math.min(...rows.map(row => row.rate)) : null
-    const value = loading ? '…' : error || minimum === null ? '—' : `৳${formatRate(minimum, lang)}`
-    const names = [...new Set(rows.map(row => row.country))].slice(0, 5)
-    const codes = [...new Set(rows.map(row => Object.keys(COUNTRY_NAMES).find(code => COUNTRY_NAMES[code].toLowerCase() === row.country.toLowerCase())))].filter(Boolean).slice(0, 3)
-    const examples = rows.slice(0, 4).map(row => `${row.country} ৳${formatRate(row.rate, lang)}`)
-    const highlights = (copy, suffix) => local ? copy.highlights : [
-      ...(examples.length ? [examples.slice(0, 2).join(' · ') + suffix] : []),
-      ...(examples.length > 2 ? [examples.slice(2).join(' · ') + suffix] : []),
-      copy.highlights[2],
-    ]
-    return {
-      ...item,
-      prefix: [...new Set(rows.map(row => row.prefix))].slice(0, local ? 1 : 3).join(' · ') || '—',
-      countries: codes,
-      en: { ...item.en, subtitle: local ? item.en.subtitle : names.join(', ') || '—', rate: value, unit: rows.length > 1 && local ? '/ min from' : item.en.unit, highlights: highlights(item.en, '/min') },
-      bn: { ...item.bn, subtitle: local ? item.bn.subtitle : names.join(', ') || '—', rate: value, unit: rows.length > 1 && local ? '/ মিনিট থেকে' : item.bn.unit, highlights: highlights(item.bn, '/মিনিট') },
-    }
-  })
+  const featured = FEATURED_RATES
 
   return (
     <section
@@ -248,7 +191,6 @@ export default function RatesPreview({ lang = 'en', to = '/rates' }) {
           </Link>
         </div>
 
-        {error && <div role="alert" className="mb-4 text-sm text-white">{isBangla ? 'রেট লোড করা যায়নি।' : 'Unable to load calling rates.'} <button type="button" onClick={reload} className="underline">{isBangla ? 'আবার চেষ্টা করুন' : 'Try again'}</button></div>}
         {/* 3-Card Grid: Standard Card Brightness + Rich Blue Hover + Questrial Text */}
         <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-3">
           {featured.map((item) => {

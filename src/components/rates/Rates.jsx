@@ -420,8 +420,8 @@ function RateCard({ rate, lang, onSelect }) {
                 ? 'আনলিমিটেড এইচডি ভয়েস ও ভিডিও'
                 : 'Unlimited HD Voice & Video'
               : lang === 'bn'
-                ? '১-সেকেন্ড পালস'
-                : '1-Sec Pulse'}
+                ? `পালস: ${rate.pulse || '—'} সেকেন্ড`
+                : `Pulse: ${rate.pulse || '—'} sec`}
           </span>
         </div>
 
@@ -445,6 +445,8 @@ function RateCard({ rate, lang, onSelect }) {
 
 export default function Rates({ lang = 'en' }) {
   const [search, setSearch] = useState('')
+  const [page, setPage] = useState(1)
+  const pageSize = 9
   const [filter, setFilter] = useState('all')
   const [minutes, setMinutes] = useState(20)
   const [destination, setDestination] = useState('local')
@@ -472,7 +474,7 @@ export default function Rates({ lang = 'en' }) {
         countries,
         label: { en: row.country, bn: row.country },
         detail: template?.detail ?? { en: 'International calling', bn: 'আন্তর্জাতিক কল' },
-        note: template?.note ?? { en: 'Rate per minute', bn: 'প্রতি মিনিটের রেট' },
+        note: { en: 'Rate per minute', bn: 'প্রতি মিনিটের রেট' },
       }
     }),
   ]
@@ -506,6 +508,16 @@ export default function Rates({ lang = 'en' }) {
 
     return matchesFilter && (!q || searchText.includes(q))
   })
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
+  const currentPage = Math.min(page, totalPages)
+  const pageStart = (currentPage - 1) * pageSize
+  const visibleRates = filtered.slice(pageStart, pageStart + pageSize)
+  const firstPage = Math.max(1, Math.min(currentPage - 2, totalPages - 4))
+  const pageNumbers = Array.from(
+    { length: Math.min(5, totalPages) },
+    (_, index) => firstPage + index,
+  )
 
   const handleSelectCard = (rate) => {
     setDestination(rate.category === 'international' ? 'international' : 'local')
@@ -581,8 +593,8 @@ export default function Rates({ lang = 'en' }) {
             `}
           >
             {lang === 'bn'
-              ? 'কোনো সংযোগ ফি নেই • ১-সেকেন্ড পালস • ৭০% কম ডাটা ব্যবহার'
-              : 'No connection fees • 1-Second Pulse • 70% Lower Data Usage'}
+              ? 'কোনো সংযোগ ফি নেই • গন্তব্য অনুযায়ী পালস • ৭০% কম ডাটা ব্যবহার'
+              : 'No connection fees • Destination-specific pulse • 70% Lower Data Usage'}
           </p>
         </div>
 
@@ -619,7 +631,7 @@ export default function Rates({ lang = 'en' }) {
                   : 'Search country or prefix e.g. Bangladesh, +880, USA...'
               }
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => { setSearch(event.target.value); setPage(1) }}
               className={`
                 w-full rounded-xl border border-slate-200
                 bg-[#F8FAFC] py-2.5 pl-11 pr-4
@@ -646,7 +658,7 @@ export default function Rates({ lang = 'en' }) {
                 key={item.id}
                 type="button"
                 aria-pressed={filter === item.id}
-                onClick={() => setFilter(item.id)}
+                onClick={() => { setFilter(item.id); setPage(1) }}
                 className={`
                   rounded-xl px-3.5 py-2 text-[13px]
                   font-bold [font-synthesis:weight]
@@ -680,7 +692,7 @@ export default function Rates({ lang = 'en' }) {
         >
           {loading && <p role="status" className="col-span-full p-4 text-center">{lang === 'bn' ? 'রেট লোড হচ্ছে…' : 'Loading rates…'}</p>}
           {!loading && error && <div role="alert" className="col-span-full rounded-xl border border-slate-200 bg-white p-5 text-center">{lang === 'bn' ? 'রেট লোড করা যায়নি।' : 'Calling rates could not be loaded.'} <button type="button" onClick={reload} className="ml-2 font-bold text-[#006DA8] underline">{lang === 'bn' ? 'আবার চেষ্টা করুন' : 'Try again'}</button></div>}
-          {filtered.map((rate) => (
+          {!loading && !error && visibleRates.map((rate) => (
             <RateCard
               key={rate.id}
               rate={rate}
@@ -704,6 +716,29 @@ export default function Rates({ lang = 'en' }) {
             </div>
           )}
         </div>
+
+        {!loading && !error && filtered.length > 0 && (
+          <nav aria-label={language === 'bn' ? 'রেটের পৃষ্ঠা' : 'Rates pagination'} className="mb-7 flex flex-col items-center justify-between gap-3 sm:flex-row">
+            <p role="status" className="text-sm text-slate-600">
+              {language === 'bn'
+                ? `মোট ${filtered.length}টি রেটের ${pageStart + 1}–${Math.min(pageStart + pageSize, filtered.length)} দেখানো হচ্ছে`
+                : `Showing ${pageStart + 1}–${Math.min(pageStart + pageSize, filtered.length)} of ${filtered.length} rates`}
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              <button type="button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-40">
+                {language === 'bn' ? 'আগের' : 'Previous'}
+              </button>
+              {pageNumbers.map(number => (
+                <button key={number} type="button" aria-current={number === currentPage ? 'page' : undefined} aria-label={`${language === 'bn' ? 'পৃষ্ঠা' : 'Page'} ${number}`} onClick={() => setPage(number)} className={`min-w-10 rounded-lg border px-3 py-2 text-sm ${number === currentPage ? 'border-[#003366] bg-[#003366] text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-blue-50'}`}>
+                  {number}
+                </button>
+              ))}
+              <button type="button" disabled={currentPage === totalPages} onClick={() => setPage(currentPage + 1)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-40">
+                {language === 'bn' ? 'পরের' : 'Next'}
+              </button>
+            </div>
+          </nav>
+        )}
 
         {/* Savings calculator */}
         <div
@@ -855,15 +890,15 @@ export default function Rates({ lang = 'en' }) {
             </div>
 
             <p className={`mb-3 text-[13px] leading-relaxed text-slate-700 ${bn(lang)}`}>
-              {lang === 'bn' ? '৩০ দিনের মাস ধরে আনুমানিক হিসাব; ভ্যাট ও অন্যান্য চার্জ অন্তর্ভুক্ত নয়। অপারেটর রেট তুলনার জন্য ধরা হয়েছে।' : 'Estimate based on a 30-day month, excluding VAT and other charges. Operator rates are comparison assumptions.'}
+              {lang === 'bn' ? '৩০ দিনের মোট মিনিট ধরে আনুমানিক হিসাব; প্রতিটি কলের পালস রাউন্ডিং, ভ্যাট ও অন্যান্য চার্জ অন্তর্ভুক্ত নয়। অপারেটর রেট তুলনার জন্য ধরা হয়েছে।' : 'Estimate based on total minutes over a 30-day month; excludes per-call pulse rounding, VAT and other charges. Operator rates are comparison assumptions.'}
             </p>
             <div className="rounded-xl border border-slate-200/80 bg-white px-3.5 py-2.5">
               <p
                 className={`text-base sm:text-lg font-bold [font-synthesis:weight] leading-snug text-[#003366] ${bn(lang)}`}
               >
                 {yearlySavings === null ? (lang === 'bn' ? 'রেট পাওয়া যায়নি' : 'Rate unavailable') : lang === 'bn'
-                  ? `AgniTalk-এ বছরে প্রায় ৳${yearlySavings.toLocaleString()} সাশ্রয় করুন!`
-                  : `You Save ~৳${yearlySavings.toLocaleString()} Every Year with AgniTalk!`}
+                  ? (yearlySavings >= 0 ? `আনুমানিক বার্ষিক সাশ্রয়: ৳${yearlySavings.toLocaleString()}` : `তুলনার হিসাবে অতিরিক্ত বার্ষিক খরচ: ৳${Math.abs(yearlySavings).toLocaleString()}`)
+                  : (yearlySavings >= 0 ? `Estimated annual savings: ৳${yearlySavings.toLocaleString()}` : `Estimated additional annual cost: ৳${Math.abs(yearlySavings).toLocaleString()}`)}
               </p>
             </div>
           </div>
