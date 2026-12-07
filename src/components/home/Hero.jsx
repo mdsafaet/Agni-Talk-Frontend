@@ -476,7 +476,6 @@ export default function Hero({ lang = 'en' }) {
                 type="button"
                 key={s.src}
                 aria-pressed={active === i}
-                aria-label={bn ? s.bn : s.en}
                 onClick={() => select(i, i > active ? 1 : -1)}
                 className={active === i ? 'is-active' : ''}
               >
@@ -488,7 +487,8 @@ export default function Hero({ lang = 'en' }) {
                   />
                 )}
                 <span className="agt-feature-number">0{i + 1}</span>
-                
+                <span>{bn ? s.bn : s.en}</span>
+                <FiArrowUpRight aria-hidden="true" />
                 {active === i && (
                   <span
                     key={`${active}-${running}`}
