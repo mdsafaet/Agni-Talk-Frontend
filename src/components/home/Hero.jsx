@@ -313,7 +313,7 @@ export default function Hero({ lang = 'en' }) {
                     exit={{ opacity: 0, y: 6 }}
                     transition={{ duration: 0.18 }}
                   >
-                    {String(active + 1).padStart(2, '0')} — {String(screens.length).padStart(2, '0')}
+                    {bn ? current.bn : current.en}
                   </motion.span>
                 </AnimatePresence>
               </div>
@@ -476,6 +476,7 @@ export default function Hero({ lang = 'en' }) {
                 type="button"
                 key={s.src}
                 aria-pressed={active === i}
+                aria-label={bn ? s.bn : s.en}
                 onClick={() => select(i, i > active ? 1 : -1)}
                 className={active === i ? 'is-active' : ''}
               >
@@ -487,8 +488,7 @@ export default function Hero({ lang = 'en' }) {
                   />
                 )}
                 <span className="agt-feature-number">0{i + 1}</span>
-                <span>{bn ? s.bn : s.en}</span>
-                <FiArrowUpRight aria-hidden="true" />
+                
                 {active === i && (
                   <span
                     key={`${active}-${running}`}

@@ -32,13 +32,13 @@ const STEPS = [
     Icon: FaIdCard,
     en: {
       title: 'Verify Your NID',
-      desc: 'Submit your National ID (NID) via our secure Porichoy API integration. BTRC-mandated verification completes in under 2 minutes.',
-      status: 'Porichoy EC Verified • < 2 Mins',
+      desc: 'Submit your National ID (NID) via our secure EC API integration. BTRC-mandated verification completes in under 2 minutes.',
+      status: 'EC Verified • < 2 Mins',
     },
     bn: {
       title: 'NID যাচাই করুন',
-      desc: 'Porichoy API-এর মাধ্যমে আপনার জাতীয় পরিচয়পত্র (NID) যাচাই করুন। ২ মিনিটেরও কম সময়ে সম্পন্ন হয়।',
-      status: 'Porichoy EC যাচাইকৃত • ২ মিনিটে',
+      desc: 'EC API-এর মাধ্যমে আপনার জাতীয় পরিচয়পত্র (NID) যাচাই করুন। ২ মিনিটেরও কম সময়ে সম্পন্ন হয়।',
+      status: 'EC যাচাইকৃত • ২ মিনিটে',
     },
   },
   {
@@ -372,7 +372,7 @@ export default function HowItWorks({ lang = 'en' }) {
                   </h3>
 
                   <span className="rounded-full bg-[#EAF6FC] px-2.5 py-0.5 font-agni-body text-sm font-bold [font-synthesis:weight] uppercase tracking-wider text-[#006DA8]">
-                    BTRC &amp; Porichoy API
+                    BTRC &amp; EC API
                   </span>
                 </div>
 
@@ -380,8 +380,8 @@ export default function HowItWorks({ lang = 'en' }) {
                   className={`font-agni-body text-[15px] leading-6 text-slate-700 ${bn(lang)}`}
                 >
                   {isBangla
-                    ? 'BTRC-এর বিধিমালা অনুযায়ী ০৯৬০৬ ভার্চুয়াল নম্বর সক্রিয় করতে NID যাচাই বাধ্যতামূলক। আপনার তথ্য Porichoy API-এ এনক্রিপ্টেড আকারে পাঠানো হয়।'
-                    : "NID verification is required by BTRC regulations to activate your 09606 virtual number. Your data is encrypted and verified directly via Bangladesh EC's Porichoy API — never stored locally."}
+                    ? 'BTRC-এর বিধিমালা অনুযায়ী ০৯৬০৬ ভার্চুয়াল নম্বর সক্রিয় করতে NID যাচাই বাধ্যতামূলক। আপনার তথ্য EC API-এ এনক্রিপ্টেড আকারে পাঠানো হয়।'
+                    : "NID verification is required by BTRC regulations to activate your 09606 virtual number. Your data is encrypted and verified directly via Bangladesh EC API — never stored locally."}
                 </p>
               </div>
             </div>
