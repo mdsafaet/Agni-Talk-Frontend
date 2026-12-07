@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom'
 import { FaApple, FaGooglePlay } from 'react-icons/fa'
 import {
   FiSmartphone,
@@ -12,8 +11,6 @@ import {
 } from 'framer-motion'
 
 import { bn } from '../../utils/lang'
-
-const MotionLink = motion.create(Link)
 
 const containerVariants = {
   hidden: {},
@@ -205,10 +202,15 @@ function StoreButton({
   reduced,
 }) {
   const Icon = apple ? FaApple : FaGooglePlay
+  const storeUrl = apple
+    ? 'https://apps.apple.com/us/app/agnitalk/id1573122071'
+    : 'https://play.google.com/store/apps/details?id=com.agni.app&pcampaignid=web_share'
 
   return (
-    <MotionLink
-      to="/download"
+    <motion.a
+      href={storeUrl}
+      target="_blank"
+      rel="noopener noreferrer"
       variants={itemVariants}
       whileHover={
         reduced
@@ -317,7 +319,7 @@ function StoreButton({
           sm:block
         "
       />
-    </MotionLink>
+    </motion.a>
   )
 }
 

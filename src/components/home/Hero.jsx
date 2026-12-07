@@ -249,7 +249,7 @@ export default function Hero({ lang = 'en' }) {
 </motion.div>
 
               <h1 id="hero-title">
-                {(bn ? ['এইচডি আইপি টেলিফোনি', 'ও ফ্রি মেসেজিং', 'সাশ্রয়ী কলরেটে'] : ['HD IP Telephony &', 'Free Messaging at', 'Unbeatable Rates']).map(
+                {(bn ? ['এইচডি আইপি টেলিফোনি', 'ও তাৎক্ষণিক এসএমএস', 'সাশ্রয়ী কলরেটে'] : ['HD IP Telephony &', 'Instant SMS at', 'Unbeatable Rates']).map(
                   (line, i) => (
                     <span className="agt-line" key={line}>
                       <motion.span variants={reveal} className={i === 2 ? 'agt-accent' : ''}>
