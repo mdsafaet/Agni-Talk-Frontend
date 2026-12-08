@@ -1,4 +1,3 @@
-
 import { Link } from 'react-router-dom'
 import {
   FiArrowUpRight,
@@ -22,8 +21,8 @@ export default function Footer({ lang = 'en' }) {
   const isBangla = lang === 'bn'
 
   const headingClass = `
-    mb-4 font-agni-heading
-    text-[17px] font-bold
+    mb-3 sm:mb-4 font-agni-heading
+    text-[16px] font-bold max-sm:[font-synthesis:weight]
     leading-tight tracking-normal
     text-[#003366]
     sm:text-[18px]
@@ -33,7 +32,7 @@ export default function Footer({ lang = 'en' }) {
   const linkClass = `
     inline-flex max-w-full items-center gap-2
     py-1.5 font-agni-body
-    text-[15px] leading-relaxed
+    text-[13px] sm:text-[15px] leading-relaxed
     text-[#334155]
     transition-colors duration-200
     hover:text-[#006DA8]
@@ -85,9 +84,9 @@ export default function Footer({ lang = 'en' }) {
       >
         <div
           className="
-            grid w-full grid-cols-1
-            gap-x-8 gap-y-7 pb-8
-            sm:grid-cols-2
+            grid w-full grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]
+            gap-x-3 gap-y-6 pb-8
+            sm:grid-cols-2 sm:gap-x-8 sm:gap-y-7
             lg:grid-cols-[1.2fr_0.8fr_1.2fr_0.8fr]
             lg:gap-10
             xl:gap-16
@@ -98,7 +97,7 @@ export default function Footer({ lang = 'en' }) {
               Company information
           ==================================== */}
 
-          <div className="min-w-0">
+          <div className="min-w-0 max-sm:col-span-2 max-sm:flex max-sm:flex-col max-sm:items-center max-sm:text-center">
 
             <Link
               to="/"
@@ -150,9 +149,9 @@ export default function Footer({ lang = 'en' }) {
 
             <address
               className="
-                mt-5 flex items-start gap-2.5
+                mt-3 sm:mt-5 flex items-start gap-2.5 max-sm:justify-center
                 font-agni-body
-                text-[15px] not-italic
+                text-[13px] sm:text-[15px] not-italic
                 leading-relaxed text-[#475569]
               "
             >
@@ -293,8 +292,8 @@ export default function Footer({ lang = 'en' }) {
                       href="tel:16620"
                       className="
                         inline-flex items-center
-                        py-1.5 font-agni-body
-                        text-[19px] font-bold
+                        py-0.5 sm:py-1.5 font-agni-body
+                        text-[13px] sm:text-[19px] font-bold
                         leading-relaxed
                         [font-synthesis:weight]
                         text-[#006DA8]
@@ -308,13 +307,13 @@ export default function Footer({ lang = 'en' }) {
                       16620
                     </a>
 
-                    <span className="text-slate-400">
+                    <span className="hidden sm:inline text-slate-400">
                       /
                     </span>
 
                     <a
                       href="tel:+8809606100700"
-                      className={linkClass}
+                      className={`${linkClass} max-sm:basis-full max-sm:py-0 max-sm:[overflow-wrap:anywhere]`}
                     >
                       +8809606100700
                     </a>
@@ -342,7 +341,7 @@ export default function Footer({ lang = 'en' }) {
                     "
                   />
 
-                  <span className="min-w-0">
+                  <span className="min-w-0 max-sm:[overflow-wrap:anywhere]">
                     customer.care@agni.com
                   </span>
                 </a>
@@ -377,7 +376,7 @@ export default function Footer({ lang = 'en' }) {
               Download application
           ==================================== */}
 
-          <div className="min-w-0">
+          <div className="min-w-0 max-sm:col-span-2 max-sm:flex max-sm:flex-col max-sm:items-center max-sm:text-center">
 
             <h2
               className={headingClass}
@@ -391,7 +390,7 @@ export default function Footer({ lang = 'en' }) {
             <p
               className={`
                 mb-4 font-agni-body
-                text-[15px] leading-relaxed
+                text-[13px] sm:text-[15px] leading-relaxed
                 text-[#475569]
                 ${bn(lang)}
               `}

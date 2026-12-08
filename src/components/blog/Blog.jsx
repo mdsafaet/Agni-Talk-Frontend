@@ -1,11 +1,5 @@
 import { useEffect, useState } from 'react'
-import {
-  FiArrowLeft,
-  FiArrowRight,
-  FiCalendar,
-  FiClock,
-  FiX,
-} from 'react-icons/fi'
+import { Link } from 'react-router-dom'
 import { IconArrowRight } from '../icons/Icons'
 import { bn, display } from '../../utils/lang'
 import api from '../../services/api'
@@ -112,20 +106,19 @@ function PostMeta({ post, lang }) {
 
 export default function Blog({ lang = 'en' }) {
   const [category, setCategory] = useState('all')
-  const [activePostId, setActivePostId] = useState(null)
   const [posts, setPosts] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [retry, setRetry] = useState(0)
-  const [detail, setDetail] = useState(null)
-  const [detailError, setDetailError] = useState(false)
-  const [detailRetry, setDetailRetry] = useState(0)
+  const [page, setPage] = useState(1)
+  const [lastPage, setLastPage] = useState(1)
 
   useEffect(() => {
     const controller = new AbortController()
     setLoading(true)
     setError(false)
-    api.get('/blogs', { signal: controller.signal }).then(response => {
+    api.get('/blogs', { signal: controller.signal, params: { page } }).then(response => {
+      if (!controller.signal.aborted) setLastPage(response.data?.last_page || 1)
       const rows = response.data?.data
       if (!Array.isArray(rows)) throw new Error('Invalid blog response')
       if (!controller.signal.aborted) setPosts(rows.filter(row => row.is_published !== false && row.is_published !== 0 && row.is_published !== '0').map(normalizePost))
@@ -135,7 +128,7 @@ export default function Blog({ lang = 'en' }) {
       if (!controller.signal.aborted) setLoading(false)
     })
     return () => controller.abort()
-  }, [retry])
+  }, [retry, page])
 
   const isBangla = lang === 'bn'
   const visible = (loading || error ? [] : posts).filter(
@@ -143,61 +136,9 @@ export default function Blog({ lang = 'en' }) {
   )
   const [featured, ...rest] = visible
 
-  const activeIndex = posts.findIndex((p) => p.id === activePostId)
-  const selectedPost = activeIndex >= 0 ? posts[activeIndex] : null
-  const slug = selectedPost?.slug
-  const activePost = detail?.slug === slug && selectedPost ? detail : selectedPost
-  const detailReady = !!activePost && detail?.slug === slug
-
-  useEffect(() => {
-    setDetail(null)
-    setDetailError(false)
-    if (!slug) return
-    const controller = new AbortController()
-    api.get(`/blogs/${encodeURIComponent(slug)}`, { signal: controller.signal }).then(response => {
-      const row = response.data?.data
-      if (!row || typeof row !== 'object' || Array.isArray(row) || typeof row.content !== 'string') throw new Error('Invalid article response')
-      if (!controller.signal.aborted) setDetail(normalizePost({ ...row, slug }))
-    }).catch(() => {
-      if (!controller.signal.aborted) setDetailError(true)
-    })
-    return () => controller.abort()
-  }, [slug, detailRetry])
-
-  useEffect(() => {
-    if (!activePost) return undefined
-
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        setActivePostId(null)
-      }
-    }
-
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    window.addEventListener('keydown', handleKeyDown)
-
-    return () => {
-      document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [activePostId])
-
   const label = (id) => {
     const c = CATEGORIES.find((x) => x.id === id)
     return c ? (isBangla ? c.bn : c.en) : (isBangla ? 'ব্লগ' : 'Blog')
-  }
-
-  const goPrevPost = () => {
-    if (activeIndex < 0) return
-    const prevIdx = (activeIndex - 1 + posts.length) % posts.length
-    setActivePostId(posts[prevIdx].id)
-  }
-
-  const goNextPost = () => {
-    if (activeIndex < 0) return
-    const nextIdx = (activeIndex + 1) % posts.length
-    setActivePostId(posts[nextIdx].id)
   }
 
   return (
@@ -277,14 +218,14 @@ export default function Blog({ lang = 'en' }) {
           })}
         </div>
 
+        {!loading && !error && lastPage > 1 && <p className="mb-4 text-center text-sm text-slate-600">{isBangla ? 'বিভাগ ফিল্টার বর্তমান পৃষ্ঠার পোস্টে প্রযোজ্য।' : 'Category filters apply to posts on this page.'}</p>}
         {/* Featured post */}
         {featured && (
           <div
             className="mb-7 "
           >
-            <button
-              type="button"
-              onClick={() => setActivePostId(featured.id)}
+            <Link
+              to={`/blog/${encodeURIComponent(featured.slug)}`}
               className="
                 group relative block w-full overflow-hidden
                 rounded-xl border border-slate-200/90
@@ -355,7 +296,7 @@ export default function Blog({ lang = 'en' }) {
                   </span>
                 </div>
               </div>
-            </button>
+            </Link>
           </div>
         )}
 
@@ -366,9 +307,8 @@ export default function Blog({ lang = 'en' }) {
               key={p.id}
               className="h-full "
             >
-              <button
-                type="button"
-                onClick={() => setActivePostId(p.id)}
+              <Link
+              to={`/blog/${encodeURIComponent(p.slug)}`}
                 className="
                   group relative flex h-full w-full flex-col overflow-hidden
                   rounded-xl border border-slate-200/90
@@ -435,11 +375,18 @@ export default function Blog({ lang = 'en' }) {
                     </span>
                   </div>
                 </div>
-              </button>
+              </Link>
             </div>
           ))}
         </div>
 
+        {!loading && !error && lastPage > 1 && (
+          <nav aria-label="Blog pages" className="mt-6 flex items-center justify-center gap-4">
+            <button type="button" disabled={page === 1} onClick={() => { setPage(p => p - 1); setCategory('all') }} className="rounded-lg border px-4 py-2 disabled:opacity-40">{isBangla ? 'আগের' : 'Previous'}</button>
+            <span>{page} / {lastPage}</span>
+            <button type="button" disabled={page >= lastPage} onClick={() => { setPage(p => p + 1); setCategory('all') }} className="rounded-lg border px-4 py-2 disabled:opacity-40">{isBangla ? 'পরের' : 'Next'}</button>
+          </nav>
+        )}
         {loading && <div role="status" className="rounded-xl border border-slate-200 bg-white py-10 text-center text-slate-700">{isBangla ? 'লোড হচ্ছে…' : 'Loading blogs…'}</div>}
         {!loading && error && <div role="alert" className="rounded-xl border border-slate-200 bg-white py-10 text-center text-slate-700">{isBangla ? 'ব্লগ লোড করা যায়নি।' : 'Could not load blogs.'} <button type="button" className="ml-2 font-bold text-[#006DA8]" onClick={() => setRetry(n => n + 1)}>{isBangla ? 'আবার চেষ্টা করুন' : 'Try again'}</button></div>}
         {!loading && !error && visible.length === 0 && (
@@ -458,120 +405,6 @@ export default function Blog({ lang = 'en' }) {
         )}
       </div>
 
-      {/* Full Article Reader Modal */}
-      {activePost && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="blog-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#003366]/55 p-4 backdrop-blur-xs"
-          onClick={() => setActivePostId(null)}
-        >
-          <article
-            className="relative max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-[0_24px_60px_-15px_rgba(0,33,71,0.4)]"
-            onClick={(event) => event.stopPropagation()}
-          >
-            {/* Top Bar */}
-            <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-slate-100 bg-white/95 px-5 py-3.5 backdrop-blur-xs sm:px-6">
-              <span
-                    style={{ backgroundColor: CATEGORY_THEME[activePost.category].bg, color: CATEGORY_THEME[activePost.category].ink }}
-                className={`
-                  inline-flex rounded-full bg-[#EDF7FC] px-3 py-1
-                  text-xs font-bold [font-synthesis:weight] text-[#006DA8]
-                  ${bn(lang)}
-                `}
-              >
-                {label(activePost.category)}
-              </span>
-
-              <button
-                type="button"
-                aria-label={isBangla ? 'বন্ধ করুন' : 'Close article'}
-                onClick={() => setActivePostId(null)}
-                className="
-                  inline-flex h-8 w-8 items-center justify-center
-                  rounded-full border border-slate-200 bg-slate-50
-                  text-slate-700 transition-colors hover:bg-[#003366] hover:text-white
-                  cursor-pointer
-                  focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006DA8]
-                "
-              >
-                <FiX className="h-4 w-4" />
-              </button>
-            </div>
-
-            {/* Cover Banner */}
-            <Cover category={activePost.category} cover={activePost.cover} />
-
-            {/* Article Body */}
-            <div className="p-5 sm:p-7">
-              <div
-                className={`mb-3 flex flex-wrap items-center gap-4 text-xs text-slate-700 ${bn(lang)}`}
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <FiCalendar className="h-3.5 w-3.5 text-[#006DA8]" />
-                  {formatDate(activePost.date, lang)}
-                </span>
-
-                <span className="inline-flex items-center gap-1.5">
-                  <FiClock className="h-3.5 w-3.5 text-[#B6530A]" />
-                  {activePost.readMin}{' '}
-                  {isBangla ? 'মিনিট পড়া' : 'min read'}
-                </span>
-              </div>
-
-              <h3
-                id="blog-modal-title"
-                className={`mb-4 text-xl sm:text-2xl font-bold [font-synthesis:weight] leading-snug text-[#003366] ${bn(lang)}`}
-                style={display(lang)}
-              >
-                {isBangla ? activePost.bn.title : activePost.en.title}
-              </h3>
-
-              <div className={`space-y-3.5 text-[15px] sm:text-base leading-relaxed text-slate-700 ${bn(lang)}`}>
-                {detailError ? <div role="alert">{isBangla ? 'আর্টিকেল লোড করা যায়নি।' : 'Could not load article.'} <button type="button" className="font-bold text-[#006DA8]" onClick={() => setDetailRetry(n => n + 1)}>{isBangla ? 'আবার চেষ্টা করুন' : 'Try again'}</button></div> : !detailReady ? <p role="status">{isBangla ? 'লোড হচ্ছে…' : 'Loading article…'}</p> : (isBangla ? activePost.bn.body : activePost.en.body).map(
-                  (paragraph, index) => (
-                    <p key={index}>{paragraph}</p>
-                  ),
-                )}
-              </div>
-
-              {/* Previous / Next Post Navigation */}
-              <div className="mt-7 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
-                <button
-                  type="button"
-                  onClick={goPrevPost}
-                  className={`
-                    inline-flex items-center gap-1.5 rounded-xl border border-slate-200
-                    bg-[#F8FAFC] px-3.5 py-2 text-xs font-bold [font-synthesis:weight]
-                    text-[#003366] transition-colors hover:border-[#006DA8]/40 hover:bg-[#EDF7FC] hover:text-[#006DA8]
-                    cursor-pointer
-                    ${bn(lang)}
-                  `}
-                >
-                  <FiArrowLeft className="h-3.5 w-3.5" />
-                  {isBangla ? 'পূর্ববর্তী পোস্ট' : 'Previous Post'}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={goNextPost}
-                  className={`
-                    inline-flex items-center gap-1.5 rounded-xl border border-slate-200
-                    bg-[#F8FAFC] px-3.5 py-2 text-xs font-bold [font-synthesis:weight]
-                    text-[#003366] transition-colors hover:border-[#006DA8]/40 hover:bg-[#EDF7FC] hover:text-[#006DA8]
-                    cursor-pointer
-                    ${bn(lang)}
-                  `}
-                >
-                  {isBangla ? 'পরবর্তী পোস্ট' : 'Next Post'}
-                  <FiArrowRight className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </div>
-          </article>
-        </div>
-      )}
     </section>
   )
 }

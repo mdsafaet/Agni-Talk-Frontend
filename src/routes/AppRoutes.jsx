@@ -14,6 +14,7 @@ import Blog from '../pages/Blog'
 import FAQ from '../pages/FAQ'
 import Download from '../pages/Download'
 import NotFound from '../pages/NotFound'
+import BlogDetails from '../pages/BlogDetails'
 // import AboutUs from '../pages/AboutUs'
 
 const router = createBrowserRouter([
@@ -54,6 +55,13 @@ const router = createBrowserRouter([
         path: 'about',
         element: <About />,
       },
+      {
+        path: 'blog/:slug',
+        element: <BlogDetails />,
+
+      },
+
+      
       {
         path: 'blog',
         element: <Blog />,
