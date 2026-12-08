@@ -1,6 +1,7 @@
 import { useOutletContext } from 'react-router-dom'
 import Page from '../components/shared/Page'
 import FAQ from '../components/faq/FAQ'
+import SEO from '../components/shared/SEO'
 
 export default function FAQPage() {
   const { lang = 'en' } = useOutletContext() ?? {}
