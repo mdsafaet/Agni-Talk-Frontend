@@ -16,12 +16,22 @@ const Home = () => {
 
   return (
     <>     
-     <SEO
-        title="AgniTalk | Calling Rates, Voice Packages & App Download"
-        description="Explore AgniTalk calling rates and voice packages in Bangladesh. Find app downloads, registration guidance and recharge information."
-        path="/"
-        image="/images/phones-register-call.webp"
-      />
+<SEO
+  title={
+    lang === 'bn'
+      ? 'অগ্নিটক | বাংলাদেশে কম খরচে ইন্টারনেট কলিং অ্যাপ'
+      : 'AgniTalk | Internet Calling & IP Phone App Bangladesh'
+  }
+  description={
+    lang === 'bn'
+      ? 'অগ্নিটক অ্যাপের মাধ্যমে কম খরচে কল করুন। পান নিজস্ব ০৯৬০৬ ভার্চুয়াল নম্বর, এইচডি ভয়েস ও ভিডিও কল এবং কম ডাটায় যোগাযোগের সুবিধা।'
+      : 'AgniTalk is an affordable internet calling app in Bangladesh. Get your own 09606 virtual number, HD voice calls and video calls.'
+  }
+  path="/"
+    image="/images/phones-register-call.webp"
+/>
+
+     
 
     
     <Page lang={lang}>

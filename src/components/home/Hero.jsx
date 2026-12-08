@@ -372,6 +372,10 @@ export default function Hero({ lang = 'en' }) {
                             width="600"
                             height="1194"
                             draggable={false}
+                            loading="eager"
+  fetchPriority={active === 0 ? 'high' : 'auto'}
+  decoding="async"
+ 
                           />
                         </motion.div>
                       </AnimatePresence>

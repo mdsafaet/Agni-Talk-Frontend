@@ -7,9 +7,17 @@ export default function RatesPage() {
   const { lang = 'en' } = useOutletContext() ?? {}
   return (
     <>
-    <SEO
-  title="Calling Rates | AgniTalk"
-  description="Check AgniTalk calling rates by destination, country prefix and price per minute."
+<SEO
+  title={
+    lang === 'bn'
+      ? 'অগ্নিটক কল রেট | কম খরচে মোবাইলে কল'
+      : 'AgniTalk Call Rates | Low Cost Calling Bangladesh'
+  }
+  description={
+    lang === 'bn'
+      ? 'অগ্নিটকের দেশীয় ও আন্তর্জাতিক কল রেট দেখুন। সাশ্রয়ী খরচে আইপি ফোন ও ইন্টারনেট দিয়ে কল করুন।'
+      : 'Explore AgniTalk local and international calling rates and affordable IP phone tariffs in Bangladesh.'
+  }
   path="/rates"
 />
     

@@ -9,11 +9,18 @@ export default function PackagesPage() {
 
     <>
     
-    <SEO
-  title="Voice Packages | AgniTalk"
-  description="Compare AgniTalk voice packages, prices, included minutes and validity. Choose a package for your calling needs."
+<SEO
+  title={
+    lang === 'bn'
+      ? 'অগ্নিটক কলিং প্যাকেজ | সাশ্রয়ী মিনিট প্যাক'
+      : 'AgniTalk Calling Packages | Affordable Minute Packs'
+  }
+  description={
+    lang === 'bn'
+      ? 'অগ্নিটকের সাশ্রয়ী কলিং প্যাকেজ, মিনিট প্যাক, রিচার্জ মূল্য এবং মেয়াদ সম্পর্কে জানুন। আপনার প্রয়োজন অনুযায়ী কলিং প্যাকেজ বেছে নিন।'
+      : 'Explore affordable AgniTalk calling packages, voice minutes, recharge options, prices and package validity in Bangladesh.'
+  }
   path="/packages"
-  image="/images/campaign.webp"
 />
     <Page lang={lang}>
       <Packages lang={lang} />
