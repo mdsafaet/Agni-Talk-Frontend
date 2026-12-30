@@ -15,6 +15,7 @@ const quickLinks = [
   { to: '/rates', en: 'Calling Rates', bn: 'কল রেট' },
   // { to: '/packages', en: 'Packages', bn: 'প্যাকেজ' },
   { to: '/about', en: 'About Us', bn: 'আমাদের সম্পর্কে' },
+  { to: '/refund-policy', en: 'Refund Policy', bn: 'রিফান্ড নীতিমালা' },
 ]
 
 export default function Footer({ lang = 'en' }) {

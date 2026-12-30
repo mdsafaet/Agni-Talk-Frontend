@@ -15,6 +15,7 @@ import FAQ from '../pages/FAQ'
 import Download from '../pages/Download'
 import NotFound from '../pages/NotFound'
 import BlogDetails from '../pages/BlogDetails'
+import RefundPolicy from '../pages/RefundPolicy'
 // import AboutUs from '../pages/AboutUs'
 
 const router = createBrowserRouter([
@@ -60,8 +61,11 @@ const router = createBrowserRouter([
         element: <BlogDetails />,
 
       },
+      {
+           path: 'refund-policy',
+           element: <RefundPolicy />,
+      },
 
-      
       {
         path: 'blog',
         element: <Blog />,
